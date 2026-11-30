@@ -137,7 +137,7 @@ internal static class OrdinaryMethodQueue
             return;
         }
 
-        MethodTransformDecision decision = DecideOrdinaryMethodTransform(
+        MethodTransformDecision decision = OrdinaryMethodTransformDecider.Decide(
             isAddedMethod,
             methodDeclaration,
             methodSymbol,
@@ -368,88 +368,6 @@ internal static class OrdinaryMethodQueue
         return methodDeclaration.ExplicitInterfaceSpecifier != null
             ? explicitImplementations.FindCompiledImplementation(compiledType, methodSymbol)
             : CompiledMemberMatcher.FindCompiledOrdinaryMethod(compiledType, methodSymbol);
-    }
-
-    internal static MethodTransformDecision DecideOrdinaryMethodTransform(
-        bool isAddedMethod,
-        MethodDeclarationSyntax methodDeclaration,
-        IMethodSymbol methodSymbol,
-        TypeEmitState typeState,
-        SemanticModel semanticModel)
-    {
-        SyntaxNode methodBodyNode =
-            (SyntaxNode)methodDeclaration.Body ?? methodDeclaration.ExpressionBody;
-        WorkerReason addedSkip = isAddedMethod
-            ? MethodTransformDecider.EvaluateAddedMethodSkipReason(methodSymbol, methodDeclaration)
-            : null;
-        WorkerReason earlySkip = addedSkip
-            ?? BaseCallRules.EvaluateHostSkipReason(
-                isAddedMethod,
-                typeState.HomeAssemblyName != null,
-                methodBodyNode,
-                semanticModel);
-        MethodTransformDecision decision = earlySkip != null
-            ? MethodTransformDecision.Skip(earlySkip)
-            : MethodTransformDecider.DecideMethodTransform(
-                typeState.TypeDeclaration,
-                typeState.TypeSymbol,
-                methodDeclaration,
-                methodSymbol,
-                methodBodyNode,
-                semanticModel,
-                typeState.CompiledType,
-                typeState.AddedMemberAccess,
-                typeState.AddedEvents,
-                typeState.SourceUnit.PartialTypeParts,
-                typeState.TargetAssembly,
-                typeState.SourceUnit.PatchBinding);
-        if (isAddedMethod && decision.SkipReason == null)
-        {
-            decision = MethodTransformDecider.DecideAddedMethodAccessors(
-                methodSymbol,
-                typeState.TypeSymbol,
-                methodBodyNode,
-                semanticModel,
-                decision,
-                typeState.AddedMemberAccess,
-                typeState.SourceUnit,
-                typeState.TargetAssembly);
-        }
-
-        if (!isAddedMethod && decision.SkipReason == null && typeState.SourceUnit.Input.ReappliedSibling)
-        {
-            WorkerReason siblingSkip = ReappliedSiblingBodyGuard.DescribeSkipOrNull(
-                semanticModel,
-                methodBodyNode,
-                typeState.TargetAssembly,
-                methodDeclaration,
-                decision,
-                typeState.TypeSymbol);
-            if (siblingSkip != null)
-            {
-                decision = MethodTransformDecision.Skip(siblingSkip);
-            }
-        }
-
-        // Why existing methods only: an added method's unbound body is already skipped by the
-        // added-member binding check, with its own reason.
-        if (!isAddedMethod && decision.SkipReason == null)
-        {
-            WorkerReason unresolvedNameSkip = UnresolvedBodyNameGuard.DescribeSkipOrNull(
-                typeState.TypeDeclaration,
-                semanticModel,
-                methodBodyNode,
-                methodDeclaration,
-                decision,
-                typeState.TypeSymbol,
-                typeState.TargetAssembly);
-            if (unresolvedNameSkip != null)
-            {
-                decision = MethodTransformDecision.Skip(unresolvedNameSkip);
-            }
-        }
-
-        return decision;
     }
 
     internal static void QueueDecidedOrdinaryMethod(

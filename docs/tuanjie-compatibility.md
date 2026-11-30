@@ -320,6 +320,25 @@ size, generated tool catalog, file length, and C# complexity checks passed.
 The upstream release-PR checks change (#3621) is excluded because this fork
 publishes through the explicit Release workflow.
 
+The import through upstream `677e03d3` includes Safe Mode prompt latency (#3634),
+the Sigstore dependency update (#3641), and hot-reload fixes for same-name
+extension calls (#3643), renamed generic parameters (#3644), non-public extension
+class binding (#3652), partial-type extension calls (#3655), and private protected
+base members (#3656). It also includes the compiler-independent test fixtures
+and assertions from #3647 and #3651. Tuanjie identities, protocol version 5,
+independent release metadata, and the explicit Release workflow are preserved.
+The upstream Unity 6 EditMode CI sharding (#3657) does not apply to this fork.
+Imported async tests fail explicitly on unexpected cancellation. Safe Mode
+handling still requires the exact English title and button set; simulated dialog
+tests do not establish live localized Safe Mode behavior.
+
+On Windows with Tuanjie 1.9.1 in Debug optimization, compilation reported zero
+errors and warnings. All 481 cases across 13 scoped EditMode classes passed:
+477 in the initial run and the remaining four after adapting two assertions to
+the existing Tuanjie diagnostic wording. No cases were skipped. The full Go CLI
+checks and all four platform builds passed, as did skill size, generated tool
+catalog, asmdef reference policy, file length, and C# complexity checks.
+
 `scripts/check-tuanjie.ps1` checks this project against the Tuanjie Editor that
 already has it open. It confirms the Editor can take a command, compiles the
 project and fails on any error or warning, then runs the `CliVersionComparerTests`

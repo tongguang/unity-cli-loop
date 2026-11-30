@@ -146,8 +146,7 @@ internal static class IndexerAccessorEmitter
             sourceProjectRelativePath,
             shimTypes,
             shimNames,
-            assemblyGlobalUsings,
-            typeState.TargetAssembly);
+            assemblyGlobalUsings);
         ShimTypeBuilder shimType = typeState.CurrentShimType;
         string shimMethodName = shimNames.NextShimMethodName(accessorSymbol.Name);
         MethodDeclarationSyntax rewrittenMethod = RewriteAccessorBody(
@@ -237,7 +236,8 @@ internal static class IndexerAccessorEmitter
             typeState.TargetAssembly,
             methodDeclarationOrNull: null,
             decision,
-            typeState.TypeSymbol);
+            typeState.TypeSymbol,
+            typeState.SourceUnit.PatchBinding);
         if (siblingSkip == null)
         {
             return decision;

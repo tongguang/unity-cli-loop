@@ -946,6 +946,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
         /// </summary>
         [TestCase("Protected", "ProtectedValue()")]
         [TestCase("PrivateProtected", "PrivateProtectedValue()")]
+        [TestCase("ProtectedInternal", "ProtectedInternalValue()")]
         [TestCase("InheritedInternalThroughThis", "this.InternalInstanceValue()")]
         public async Task Run_DerivedPartialTypeBodyUsingBaseMemberOfUnpassedType_Binds(string memberKind, string expression)
         {
@@ -967,6 +968,109 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
             });
 
             AssertControlAndReproEmitted(control, "DerivedValue", repro, "DerivedValue");
+        }
+
+        /// <summary>
+        /// What: a derived type's body that calls a private protected member of its compiled base on
+        /// a value typed as the base, which C# refuses because the receiver is not the derived type,
+        /// is not applied and keeps the hidden-member reason: reaching the member through derivation
+        /// does not extend to another receiver, and no unresolved-name reason applies to the call.
+        /// </summary>
+        [TestCase(PlainDerivedFileName, PlainDerivedValueBody)]
+        [TestCase(PartialDerivedFileName, PartialDerivedValueBody)]
+        public async Task Skip_DerivedTypeBodyCallingPrivateProtectedBaseMemberOnABaseTypedValue_IsNotApplied(
+            string fileName,
+            string valueBody)
+        {
+            try
+            {
+                TransformWorkerClientResult result = await RunWorkerOnSourcesAsync(new[]
+                {
+                    BuildEditedFixtureSource(
+                        fileName,
+                        "BaseTypedPrivateProtected" + fileName,
+                        valueBody,
+                        "return new HotReloadInternalMemberHost().PrivateProtectedValue();")
+                });
+
+                Assert.That(
+                    AssertSkipped(result, "DerivedValue"),
+                    Does.Contain("instead of the member Tuanjie's compiler uses"),
+                    FormatSkipped(result));
+            }
+            catch (System.OperationCanceledException exception)
+            {
+                Assert.Fail("Unexpected cancellation: " + exception);
+            }
+        }
+
+        /// <summary>
+        /// What: a derived type's body that calls a private protected member of its compiled base on
+        /// a value of its own type, returned by a compiled API whose file the run was not given, binds:
+        /// that value is typed as the compiled copy of the edited type, which is the same type.
+        /// </summary>
+        [TestCase(PlainDerivedFileName, PlainDerivedValueBody, "CreatePlain")]
+        [TestCase(PartialDerivedFileName, PartialDerivedValueBody, "CreatePartial")]
+        public async Task Run_DerivedTypeBodyCallingPrivateProtectedBaseMemberOnItsOwnTypeFromACompiledApi_Binds(
+            string fileName,
+            string valueBody,
+            string factoryMethod)
+        {
+            try
+            {
+                TransformWorkerClientResult result = await RunWorkerOnSourcesAsync(new[]
+                {
+                    BuildEditedFixtureSource(
+                        fileName,
+                        "OwnTypedPrivateProtected" + fileName,
+                        valueBody,
+                        "return HotReloadPrivateProtectedReceiverFactory." + factoryMethod + "().PrivateProtectedValue();")
+                });
+
+                Assert.That(result.Success, Is.True, result.ErrorMessage);
+                AssertEmitted(result, "DerivedValue");
+            }
+            catch (System.OperationCanceledException exception)
+            {
+                Assert.Fail("Unexpected cancellation: " + exception);
+            }
+        }
+
+        /// <summary>
+        /// What: a method newly added to a plain or partial derived type whose body calls a private
+        /// member of its compiled base, which Unity's compiler refuses, is not applied and keeps the
+        /// hidden-member reason, because an added method's reason is not replaced by the
+        /// unresolved-name one.
+        /// </summary>
+        [TestCase(PlainDerivedFileName)]
+        [TestCase(PartialDerivedFileName)]
+        public async Task Skip_AddedMethodCallingPrivateMemberOfUnpassedType_IsNotApplied(string fileName)
+        {
+            try
+            {
+                TransformWorkerClientResult result = await RunWorkerOnSourcesAsync(new[]
+                {
+                    BuildEditedFixtureSource(
+                        fileName,
+                        "AddedPrivateMemberCall.cs",
+                        "        public int DerivedValue()",
+                        "        public int AddedPrivateMemberCall()\n"
+                        + "        {\n"
+                        + "            return HotReloadInternalMemberHost.PrivateStaticValue();\n"
+                        + "        }\n\n"
+                        + "        [MethodImpl(MethodImplOptions.NoInlining)]\n"
+                        + "        public int DerivedValue()")
+                });
+
+                Assert.That(
+                    AssertSkipped(result, "AddedPrivateMemberCall"),
+                    Does.Contain("instead of the member Tuanjie's compiler uses"),
+                    FormatSkipped(result));
+            }
+            catch (System.OperationCanceledException exception)
+            {
+                Assert.Fail("Unexpected cancellation: " + exception);
+            }
         }
 
         /// <summary>
@@ -1220,12 +1324,11 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
 
         /// <summary>
         /// What: on a partial type, an internal extension method of a class the reload was not given,
-        /// called with its receiver in the method's own statements, keeps the reason for a name no
-        /// part declares: the lookup reads neither using directives nor overloads, so it does not
-        /// decide an in-place patch.
+        /// called with its receiver in the method's own statements, is an entry: the patch binding
+        /// shows that the compiler calls that method there, so the call is patched in place.
         /// </summary>
         [Test]
-        public async Task InternalExtensionCalledInTheOwnStatementsOfAPartialType_KeepsTheUnboundNameReason()
+        public async Task InternalExtensionCalledInTheOwnStatementsOfAPartialType_EmitsEntry()
         {
             try
             {
@@ -1238,8 +1341,95 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
                         "return 50.Twice(1);")
                 });
 
-                string reason = AssertSkipped(result, "DerivedValue");
-                Assert.That(reason, Does.Contain("None of this partial type's source files known to hot reload declares that name"), FormatSkipped(result));
+                Assert.That(result.Success, Is.True, result.ErrorMessage);
+                AssertEmitted(result, "DerivedValue");
+            }
+            catch (System.OperationCanceledException exception)
+            {
+                Assert.Fail("Unexpected cancellation: " + exception);
+            }
+        }
+
+        /// <summary>
+        /// What: on a partial type, a property getter whose own statements call an internal extension
+        /// method of a class the reload was not given is an entry, as a method is: the patch binding
+        /// shows that the compiler calls that method there.
+        /// </summary>
+        [Test]
+        public async Task InternalExtensionCalledInTheOwnStatementsOfAPartialTypeGetter_EmitsEntry()
+        {
+            try
+            {
+                TransformWorkerClientResult result = await RunWorkerOnSourcesAsync(new[]
+                {
+                    BuildEditedFixtureSource(
+                        PartialDerivedFileName,
+                        "PartialGetterInternalExtensionCall.cs",
+                        "return 40;",
+                        "return 50.Twice(1);")
+                });
+
+                Assert.That(result.Success, Is.True, result.ErrorMessage);
+                AssertEmitted(result, "get_DerivedProperty");
+            }
+            catch (System.OperationCanceledException exception)
+            {
+                Assert.Fail("Unexpected cancellation: " + exception);
+            }
+        }
+
+        /// <summary>
+        /// What: a plain file brought back to re-bind its active patches, whose method's own
+        /// statements call an internal extension method of a class the reload was not given, is an
+        /// entry, as the same file is when it is passed: the patch binding shows that the compiler
+        /// calls that method there.
+        /// </summary>
+        [Test]
+        public async Task Run_PlainSiblingBroughtBack_CallingInternalExtensionInItsOwnStatements_EmitsEntry()
+        {
+            try
+            {
+                TransformWorkerClientResult result = await RunWorkerOnSourcesAsync(new[]
+                {
+                    BuildFixtureOwnOnlyEdit("PlainSiblingExtensionPassed.cs", "2"),
+                    AsReappliedSibling(BuildEditedFixtureSource(
+                        PlainDerivedFileName,
+                        "PlainSiblingExtensionCaller.cs",
+                        PlainDerivedValueBody,
+                        "return 50.Twice(1);"))
+                });
+
+                Assert.That(result.Success, Is.True, result.ErrorMessage);
+                AssertEmitted(result, "DerivedValue");
+            }
+            catch (System.OperationCanceledException exception)
+            {
+                Assert.Fail("Unexpected cancellation: " + exception);
+            }
+        }
+
+        /// <summary>
+        /// What: a partial file brought back to re-bind its active patches, whose method's own
+        /// statements call an internal extension method of a class the reload was not given, is an
+        /// entry instead of being skipped for a body that does not bind.
+        /// </summary>
+        [Test]
+        public async Task Run_PartialSiblingBroughtBack_CallingInternalExtensionInItsOwnStatements_EmitsEntry()
+        {
+            try
+            {
+                TransformWorkerClientResult result = await RunWorkerOnSourcesAsync(new[]
+                {
+                    BuildFixtureOwnOnlyEdit("PartialSiblingExtensionPassed.cs", "2"),
+                    AsReappliedSibling(BuildEditedFixtureSource(
+                        PartialDerivedFileName,
+                        "PartialSiblingExtensionCaller.cs",
+                        PartialDerivedValueBody,
+                        "return 50.Twice(1);"))
+                });
+
+                Assert.That(result.Success, Is.True, result.ErrorMessage);
+                AssertEmitted(result, "DerivedValue");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -1473,6 +1663,35 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
             });
 
             Assert.That(AssertSkipped(result, "OwnOnly"), Does.Contain("generated at compile time"), FormatSkipped(result));
+        }
+
+        /// <summary>
+        /// What: a lambda in a partial type calling a same-named public extension method that does not
+        /// take its receiver (CS1929), with no internal extension method behind the call, is not
+        /// skipped and stays an entry, as before: the error is not a part the worker cannot see.
+        /// </summary>
+        [Test]
+        public async Task Run_PartialTypeLambdaCallingOnlyAnInapplicablePublicExtension_IsNotSkipped()
+        {
+            try
+            {
+                TransformWorkerClientResult result = await RunWorkerOnSourcesAsync(new[]
+                {
+                    BuildEditedFixtureSource(
+                        "HotReloadSameNameExtensionPartialCaller.cs",
+                        "InapplicablePublicExtensionOnly.cs",
+                        "() => 20",
+                        "() => 50L.AddDouble(1)")
+                });
+
+                Assert.That(result.Success, Is.True, result.ErrorMessage);
+                Assert.That(FindSkipReason(result, "LambdaValue("), Is.Null, FormatSkipped(result));
+                Assert.That(FindEntry(result, "LambdaValue"), Is.Not.Null, "LambdaValue must be an entry.");
+            }
+            catch (System.OperationCanceledException exception)
+            {
+                Assert.Fail("Unexpected cancellation: " + exception);
+            }
         }
 
         /// <summary>
@@ -2055,15 +2274,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
                 excludedAddedMethodKeys = Array.Empty<string>()
             };
 
-            try
-            {
-                return await HotReloadCompositionRoot.Services.TransformWorkerClient.RunAsync(input, CancellationToken.None);
-            }
-            catch (OperationCanceledException)
-            {
-                Assert.Fail("The transform worker was unexpectedly canceled.");
-                throw;
-            }
+            return await HotReloadCompositionRoot.Services.TransformWorkerClient.RunAsync(input, CancellationToken.None);
         }
 
         private static UnityEditor.Compilation.Assembly FindCompilationAssembly()

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -557,17 +558,17 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
 
         /// <summary>
         /// What: a lambda that reads a private field and calls, in reduced form (x.M()), an
-        /// internal extension method of an internal class is an entry whose accessor finds the
-        /// class by name, because the class is not public.
+        /// internal extension method of an internal class is an entry whose accessor names the
+        /// class through typeof, although the class is not public.
         /// </summary>
         [Test]
-        public async Task ExtensionCall_ClosureReadingPrivateFieldAndCallingInternalExtension_BindsTheClassByName()
+        public async Task ExtensionCall_ClosureReadingPrivateFieldAndCallingInternalExtension_BindsTheClassThroughTypeof()
         {
             try
             {
                 TransformWorkerClientResult result = await RunExtensionCallHostEditAsync("4101", "4102");
                 AssertEntryAndNotSkipped(result, "ClosureReadsPrivateFieldAndCallsInternalExtension");
-                AssertBindsByName(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
+                AssertBindsThroughTypeof(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -577,16 +578,16 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
 
         /// <summary>
         /// What: a lambda whose only inaccessible use is an internal extension method of an
-        /// internal class called in reduced form is an entry whose accessor finds the class by name.
+        /// internal class called in reduced form is an entry whose accessor names the class through typeof.
         /// </summary>
         [Test]
-        public async Task ExtensionCall_ClosureCallingOnlyInternalExtension_BindsTheClassByName()
+        public async Task ExtensionCall_ClosureCallingOnlyInternalExtension_BindsTheClassThroughTypeof()
         {
             try
             {
                 TransformWorkerClientResult result = await RunExtensionCallHostEditAsync("4201", "4202");
                 AssertEntryAndNotSkipped(result, "ClosureCallsOnlyInternalExtension");
-                AssertBindsByName(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
+                AssertBindsThroughTypeof(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -596,16 +597,16 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
 
         /// <summary>
         /// What: an async method that calls an internal extension method of an internal class in
-        /// reduced form is an entry whose accessor finds the class by name.
+        /// reduced form is an entry whose accessor names the class through typeof.
         /// </summary>
         [Test]
-        public async Task ExtensionCall_AsyncMethodCallingInternalExtension_BindsTheClassByName()
+        public async Task ExtensionCall_AsyncMethodCallingInternalExtension_BindsTheClassThroughTypeof()
         {
             try
             {
                 TransformWorkerClientResult result = await RunExtensionCallHostEditAsync("4301", "4302");
                 AssertEntryAndNotSkipped(result, "AsyncCallsInternalExtension");
-                AssertBindsByName(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
+                AssertBindsThroughTypeof(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -627,17 +628,17 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
 
         /// <summary>
         /// What: a lambda that calls an internal extension method in static form through its
-        /// internal class is an entry: the accessor call replaces the whole call, so the shim never
-        /// names the class, and the accessor finds it by name.
+        /// internal class is an entry: the accessor call replaces the whole call, so only the
+        /// accessor's bind names the class, through typeof.
         /// </summary>
         [Test]
-        public async Task ExtensionCall_ClosureNamingInternalExtensionClass_BindsTheClassByName()
+        public async Task ExtensionCall_ClosureNamingInternalExtensionClass_BindsTheClassThroughTypeof()
         {
             try
             {
                 TransformWorkerClientResult result = await RunExtensionCallHostEditAsync("4501", "4502");
                 AssertEntryAndNotSkipped(result, "ClosureCallsInternalExtensionInStaticForm");
-                AssertBindsByName(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
+                AssertBindsThroughTypeof(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -687,19 +688,19 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
 
         /// <summary>
         /// What: a lambda that calls, in reduced form, a public extension method of an internal
-        /// class declared in the edited file is an entry whose accessor finds the class by name.
+        /// class declared in the edited file is an entry whose accessor names the class through typeof.
         /// The edited and compiled copies of the class both offer the method, so the call binds
         /// ambiguously; the accessor still binds the method the source calls, also while a public
         /// class in another file declares an extension of the same name.
         /// </summary>
         [Test]
-        public async Task ExtensionCall_ClosureCallingPublicExtensionOfInternalClassInEditedFile_BindsTheClassByName()
+        public async Task ExtensionCall_ClosureCallingPublicExtensionOfInternalClassInEditedFile_BindsTheClassThroughTypeof()
         {
             try
             {
                 TransformWorkerClientResult result = await RunExtensionCallHostEditAsync("5101", "5102");
                 AssertEntryAndNotSkipped(result, "ClosureCallsPublicExtensionOfInternalClass");
-                AssertBindsByName(result, InternalClassExtensionClassName, "Thrice", "typeof(int), typeof(int)");
+                AssertBindsThroughTypeof(result, InternalClassExtensionClassName, "Thrice", "typeof(int), typeof(int)");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -726,13 +727,13 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
         /// name.
         /// </summary>
         [Test]
-        public async Task ExtensionCall_AsyncMethodCallingPublicExtensionOfInternalClassInEditedFile_BindsTheClassByName()
+        public async Task ExtensionCall_AsyncMethodCallingPublicExtensionOfInternalClassInEditedFile_BindsTheClassThroughTypeof()
         {
             try
             {
                 TransformWorkerClientResult result = await RunExtensionCallHostEditAsync("5201", "5202");
                 AssertEntryAndNotSkipped(result, "AsyncCallsPublicExtensionOfInternalClass");
-                AssertBindsByName(result, InternalClassExtensionClassName, "Thrice", "typeof(int), typeof(int)");
+                AssertBindsThroughTypeof(result, InternalClassExtensionClassName, "Thrice", "typeof(int), typeof(int)");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -770,8 +771,8 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
             {
                 TransformWorkerClientResult result = await RunExtensionCallHostEditAsync("5401", "5402");
                 AssertEntryAndNotSkipped(result, "ClosureCallsOverloadedExtensionOfInternalClass");
-                AssertBindsByName(result, InternalClassExtensionClassName, "Step", "typeof(int), typeof(int)");
-                Assert.That(result.Output.shimSource, Does.Not.Contain("\"Step\", new global::System.Type[]{typeof(int), typeof(string)}"));
+                AssertBindsThroughTypeof(result, InternalClassExtensionClassName, "Step", "typeof(int), typeof(int)");
+                AssertShimDoesNotContain(result, "\"Step\", new global::System.Type[]{typeof(int), typeof(string)}");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -791,8 +792,8 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
             {
                 TransformWorkerClientResult result = await RunExtensionCallHostEditAsync("5501", "5502");
                 AssertEntryAndNotSkipped(result, "ClosureCallsBetterOverloadOfExtensionOfInternalClass");
-                AssertBindsByName(result, InternalClassExtensionClassName, "Pick", "typeof(int), typeof(int)");
-                Assert.That(result.Output.shimSource, Does.Not.Contain("\"Pick\", new global::System.Type[]{typeof(int), typeof(long)}"));
+                AssertBindsThroughTypeof(result, InternalClassExtensionClassName, "Pick", "typeof(int), typeof(int)");
+                AssertShimDoesNotContain(result, "\"Pick\", new global::System.Type[]{typeof(int), typeof(long)}");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -802,11 +803,11 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
 
         /// <summary>
         /// What: when the same edit makes the internal extension class public and changes a lambda
-        /// that calls it, the lambda is an entry whose accessor still finds the class by name,
+        /// that calls it, the lambda is an entry whose accessor still names the class through typeof,
         /// because the running code calls the compiled class, which is still internal.
         /// </summary>
         [Test]
-        public async Task ExtensionCall_ClosureCallingExtensionOfClassMadePublicInSameEdit_BindsTheClassByName()
+        public async Task ExtensionCall_ClosureCallingExtensionOfClassMadePublicInSameEdit_BindsTheClassThroughTypeof()
         {
             try
             {
@@ -827,7 +828,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
                     snapshotSource: onDisk);
 
                 AssertEntryAndNotSkipped(result, "ClosureCallsPublicExtensionOfInternalClass");
-                AssertBindsByName(result, InternalClassExtensionClassName, "Thrice", "typeof(int), typeof(int)");
+                AssertBindsThroughTypeof(result, InternalClassExtensionClassName, "Thrice", "typeof(int), typeof(int)");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -862,10 +863,10 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
 
         /// <summary>
         /// What: a method added in this reload that calls an internal extension method of an internal
-        /// class in reduced form is added, and its accessor finds the class by name.
+        /// class in reduced form is added, and its accessor names the class through typeof.
         /// </summary>
         [Test]
-        public async Task ExtensionCall_AddedMethodCallingInternalExtension_BindsTheClassByName()
+        public async Task ExtensionCall_AddedMethodCallingInternalExtension_BindsTheClassThroughTypeof()
         {
             try
             {
@@ -885,7 +886,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
                     snapshotSource: onDisk);
 
                 AssertAddedAndNotSkipped(result, "AddedCallsInternalExtension");
-                AssertBindsByName(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
+                AssertBindsThroughTypeof(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -895,11 +896,11 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
 
         /// <summary>
         /// What: when the same edit makes an internal class public and changes a lambda that calls an
-        /// internal extension method of it, the accessor still finds the class by name, because the
+        /// internal extension method of it, the accessor still names the class through typeof, because the
         /// running code calls the compiled class, which is still internal.
         /// </summary>
         [Test]
-        public async Task ExtensionCall_ClosureCallingInternalExtensionOfClassMadePublicInSameEdit_BindsTheClassByName()
+        public async Task ExtensionCall_ClosureCallingInternalExtensionOfClassMadePublicInSameEdit_BindsTheClassThroughTypeof()
         {
             try
             {
@@ -917,7 +918,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
                 });
 
                 AssertEntryAndNotSkipped(result, "ClosureReadsPrivateFieldAndCallsInternalExtension");
-                AssertBindsByName(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
+                AssertBindsThroughTypeof(result, InternalExtensionClassName, "Twice", "typeof(int), typeof(int)");
             }
             catch (System.OperationCanceledException exception)
             {
@@ -1017,17 +1018,33 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
             Assert.That(FindEntry(result, methodName), Is.Not.Null, methodName + " must be an entry.");
         }
 
-        private static void AssertBindsByName(
+        private static void AssertBindsThroughTypeof(
             TransformWorkerClientResult result,
             string className,
             string methodName,
             string lookupTypes)
         {
+            string expected = "typeof(global::" + TestNamespace + "." + className + "), \"" + methodName
+                + "\", new global::System.Type[]{" + lookupTypes + "})";
             Assert.That(
-                result.Output.shimSource,
-                Does.Contain(
-                    "global::System.Type.GetType(\"" + TestNamespace + "." + className + ", " + TestAssemblyName
-                    + "\", true), \"" + methodName + "\", new global::System.Type[]{" + lookupTypes + "})"));
+                WithoutWhitespace(result.Output.shimSource),
+                Does.Contain(WithoutWhitespace(expected)),
+                "Expected the accessor bind:\n" + expected + "\nShim source:\n" + result.Output.shimSource);
+        }
+
+        private static void AssertShimDoesNotContain(TransformWorkerClientResult result, string unexpected)
+        {
+            Assert.That(
+                WithoutWhitespace(result.Output.shimSource),
+                Does.Not.Contain(WithoutWhitespace(unexpected)),
+                "Unexpected accessor bind:\n" + unexpected + "\nShim source:\n" + result.Output.shimSource);
+        }
+
+        // Why strip whitespace: the shim is reformatted by the Editor's bundled Roslyn, and Roslyn 4.3.1
+        // prints "Type[]{typeof(int)}" while 4.10.0 and later print "Type[] { typeof(int) }".
+        private static string WithoutWhitespace(string text)
+        {
+            return Regex.Replace(text, @"\s+", string.Empty);
         }
 
         private static void AssertAddedAndNotSkipped(TransformWorkerClientResult result, string methodNameFragment)

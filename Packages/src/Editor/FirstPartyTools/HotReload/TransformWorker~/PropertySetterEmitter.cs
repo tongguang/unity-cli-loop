@@ -136,8 +136,7 @@ internal static class PropertySetterEmitter
             sourceProjectRelativePath,
             shimTypes,
             shimNames,
-            assemblyGlobalUsings,
-            typeState.TargetAssembly);
+            assemblyGlobalUsings);
         ShimTypeBuilder shimType = typeState.CurrentShimType;
         string shimMethodName = shimNames.NextShimMethodName(PropertyGetterEmitter.ShimBaseName(typeState.SourceUnit.ExplicitImplementations, setterSymbol));
         MethodDeclarationSyntax rewrittenMethod = RewritePropertySetterBody(
@@ -226,7 +225,8 @@ internal static class PropertySetterEmitter
             typeState.TargetAssembly,
             methodDeclarationOrNull: null,
             decision,
-            typeState.TypeSymbol);
+            typeState.TypeSymbol,
+            typeState.SourceUnit.PatchBinding);
         if (siblingSkip == null)
         {
             return decision;
