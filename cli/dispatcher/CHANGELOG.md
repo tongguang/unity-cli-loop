@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.17.3](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.2...dispatcher-v3.17.3) (2026-11-30)
+
+- fix: merge upstream hot reload and launch fixes for Tuanjie (9888c147)
+
 ## [3.17.2](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.1...dispatcher-v3.17.2) (2026-11-24)
 
 - fix: merge upstream hot reload binding fixes for Tuanjie (8f998663)
