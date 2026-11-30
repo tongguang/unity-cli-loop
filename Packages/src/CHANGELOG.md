@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.2](https://github.com/tongguang/unity-cli-loop/compare/v3.28.1...v3.28.2) (2026-11-30)
+
+- fix: merge upstream hot reload and launch fixes for Tuanjie (9888c147)
+
 ## [3.28.1](https://github.com/tongguang/unity-cli-loop/compare/v3.28.0...v3.28.1) (2026-11-24)
 
 - fix: merge upstream hot reload binding fixes for Tuanjie (8f998663)
