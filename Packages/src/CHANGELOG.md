@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.3](https://github.com/tongguang/unity-cli-loop/compare/v3.28.2...v3.28.3) (2026-12-02)
+
+- fix: merge upstream focus-return scene handling for Tuanjie (2d52510a)
+
 ## [3.28.2](https://github.com/tongguang/unity-cli-loop/compare/v3.28.1...v3.28.2) (2026-11-30)
 
 - fix: merge upstream hot reload and launch fixes for Tuanjie (9888c147)
