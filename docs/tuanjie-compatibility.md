@@ -339,6 +339,22 @@ the existing Tuanjie diagnostic wording. No cases were skipped. The full Go CLI
 checks and all four platform builds passed, as did skill size, generated tool
 catalog, asmdef reference policy, file length, and C# complexity checks.
 
+The import through upstream `e421f63d` includes the focus-return Scene handling
+fix (#3665). Returning focus or leaving Play Mode no longer saves, recreates,
+or reloads Scene and Prefab files through the package. Native external-change
+dialogs handle conflicts; explicit compile and hot-reload refresh still check
+Scene fingerprints. Windows and macOS can inspect and answer those dialogs;
+Tuanjie 1.9.1 on Linux still requires manual dialog handling. The upstream Unity
+2022.3 CI sharding (#3664) is excluded, and fork release metadata is preserved.
+
+On Windows with Tuanjie 1.9.1, `scripts/check-tuanjie.ps1` compiled with zero
+errors and warnings and passed all 67 cases in six scoped EditMode classes,
+with none skipped. These cover Scene conflict resolution, snapshot restoration
+and pruning, file fingerprints, compile orchestration, hot-reload Auto Refresh,
+and CLI version comparison. C# complexity, file length, and asmdef policy checks
+passed. This scoped check does not establish live focus-return dialog behavior
+on every supported platform.
+
 `scripts/check-tuanjie.ps1` checks this project against the Tuanjie Editor that
 already has it open. It confirms the Editor can take a command, compiles the
 project and fails on any error or warning, then runs the `CliVersionComparerTests`
