@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.4](https://github.com/tongguang/unity-cli-loop/compare/v3.28.3...v3.28.4) (2026-12-03)
+
+- fix: merge upstream dialog and tarball skill fixes for Tuanjie (18e74d40)
+
 ## [3.28.3](https://github.com/tongguang/unity-cli-loop/compare/v3.28.2...v3.28.3) (2026-12-02)
 
 - fix: merge upstream focus-return scene handling for Tuanjie (2d52510a)
