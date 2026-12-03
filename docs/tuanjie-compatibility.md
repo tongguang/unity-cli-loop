@@ -355,6 +355,24 @@ and CLI version comparison. C# complexity, file length, and asmdef policy checks
 passed. This scoped check does not establish live focus-return dialog behavior
 on every supported platform.
 
+The running-command dialog and local-tarball skill imports (upstream #3667,
+#3671, and #3672) were verified on Windows with Tuanjie 1.9.1. The scoped
+`scripts/check-tuanjie.ps1` run compiled with zero errors and warnings and passed
+all 126 cases across seven affected EditMode test classes, with none skipped.
+Coverage includes heartbeat timing and request entry, JSON-RPC compatibility,
+tool execution, and skill discovery from local tarballs, directories, and missing
+paths. Imported skill fixtures use the fork's `tloop-*` names; request tests
+complete pending tools on assertion failures and reject unexpected cancellation.
+
+A live `execute-dynamic-code` snippet opened a harmless modal dialog with Chinese
+message and button text. The rebuilt Windows CLI reported `BLOCKED_BY_DIALOG`
+2.34 seconds after the snippet recorded the opening timestamp, with `had already
+started` and `SafeToRetry: false`. Pressing its sole button restored `Ready`.
+This establishes the running-command dialog path on this Windows Editor; macOS
+and Linux behavior was not exercised live. The additive heartbeat field keeps
+the existing IPC protocol version, and the fork retains its release metadata
+and excludes the upstream Unity-only CI dependency updates.
+
 `scripts/check-tuanjie.ps1` checks this project against the Tuanjie Editor that
 already has it open. It confirms the Editor can take a command, compiles the
 project and fails on any error or warning, then runs the `CliVersionComparerTests`
