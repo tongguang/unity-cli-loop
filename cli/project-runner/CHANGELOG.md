@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.15.2](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.1...tloop-project-runner-v3.15.2) (2026-12-03)
+
+- fix: merge upstream dialog and tarball skill fixes for Tuanjie (18e74d40)
+
 ## [3.15.1](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.0...tloop-project-runner-v3.15.1) (2026-11-30)
 
 - fix: merge upstream hot reload and launch fixes for Tuanjie (9888c147)

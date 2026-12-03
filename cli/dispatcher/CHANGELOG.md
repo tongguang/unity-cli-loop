@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.17.4](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.3...dispatcher-v3.17.4) (2026-12-03)
+
+- fix: merge upstream dialog and tarball skill fixes for Tuanjie (18e74d40)
+
 ## [3.17.3](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.2...dispatcher-v3.17.3) (2026-11-30)
 
 - fix: merge upstream hot reload and launch fixes for Tuanjie (9888c147)
