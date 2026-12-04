@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.5](https://github.com/tongguang/unity-cli-loop/compare/v3.28.4...v3.28.5) (2026-12-04)
+
+- feat: merge upstream modal window closing for Tuanjie (e3ab15cd)
+
 ## [3.28.4](https://github.com/tongguang/unity-cli-loop/compare/v3.28.3...v3.28.4) (2026-12-03)
 
 - fix: merge upstream dialog and tarball skill fixes for Tuanjie (18e74d40)
