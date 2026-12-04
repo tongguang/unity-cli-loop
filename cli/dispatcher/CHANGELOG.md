@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.17.5](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.4...dispatcher-v3.17.5) (2026-12-04)
+
+- feat: merge upstream modal window closing for Tuanjie (e3ab15cd)
+
 ## [3.17.4](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.3...dispatcher-v3.17.4) (2026-12-03)
 
 - fix: merge upstream dialog and tarball skill fixes for Tuanjie (18e74d40)

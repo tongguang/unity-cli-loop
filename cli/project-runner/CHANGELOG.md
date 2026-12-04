@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.15.3](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.2...tloop-project-runner-v3.15.3) (2026-12-04)
+
+- feat: merge upstream modal window closing for Tuanjie (e3ab15cd)
+
 ## [3.15.2](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.1...tloop-project-runner-v3.15.2) (2026-12-03)
 
 - fix: merge upstream dialog and tarball skill fixes for Tuanjie (18e74d40)
