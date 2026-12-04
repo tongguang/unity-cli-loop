@@ -19,6 +19,14 @@ var statusTestUnanswerableDialogNextActions = []any{
 	"After the dialog is closed, run tloop status again.",
 }
 
+var statusTestCloseWindowDialogNextActions = []any{
+	"tloop cannot read this dialog's buttons. Closing its window with tloop press-dialog-button --close-window " +
+		"does what the window's close button does, which usually cancels the dialog.",
+	"Close it only when cancelling fits what the user asked for and loses no work; " +
+		"otherwise show the user its Title and ask them to answer it in Unity.",
+	"After the dialog is closed, run tloop status again.",
+}
+
 var statusTestSaveSceneDialog = statusDialog{
 	Title:   "Save scene?",
 	Message: "Your changes will be lost.",
@@ -496,9 +504,9 @@ func TestRunStatusCommandAsksTheUserForADialogBeforeTheServerWhereUloopCannotPre
 	assertStatusNextActions(t, report, statusTestUnanswerableDialogNextActions)
 }
 
-// Verifies a dialog without readable buttons, such as a modal Editor window, is not offered to
-// tloop press-dialog-button even where tloop can press buttons.
-func TestRunStatusCommandAsksTheUserForADialogWithoutButtons(t *testing.T) {
+// Verifies a dialog without readable buttons, such as a modal Editor window, is offered to
+// tloop press-dialog-button --close-window where tloop can press buttons, with the care to take first.
+func TestRunStatusCommandOffersCloseWindowForADialogWithoutButtons(t *testing.T) {
 	projectRoot := writeFakeUnityProject(t)
 	server := startFakeUnityResultServer(t, projectRoot, editorStatusBridgeCommandName, editorStatusResultJSON(t, map[string]any{
 		"OpenDialogs": editorDialogsJSON(statusDialog{Title: "Probe modal", Buttons: []string{}}),
@@ -508,7 +516,7 @@ func TestRunStatusCommandAsksTheUserForADialogWithoutButtons(t *testing.T) {
 	run := runStatusForTest(context.Background(), server.connection, nil, deps)
 
 	report := assertStatusReport(t, run, "BlockedByDialog")
-	assertStatusNextActions(t, report, statusTestUnanswerableDialogNextActions)
+	assertStatusNextActions(t, report, statusTestCloseWindowDialogNextActions)
 }
 
 // editorDialogsJSON spells dialogs the way the Editor sends OpenDialogs.

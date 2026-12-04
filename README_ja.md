@@ -16,7 +16,7 @@ AI はコードを変更したあと自分でコンパイルし、エラーが�
 - **変更をすばやく確かめる**：hot reload は C# の変更をドメインリロードなしで実行中の Editor に反映し、PlayMode の状態も保ちます。オフラインコンパイルチェックは Editor に接続せずにコンパイルエラーを見つけます。
 - **シーンを見る**：シーン階層の出力、GameObject の検索、Editor ウィンドウや Game View のスクリーンショット、録画ができます。
 - **実行時の挙動を調べる**：PlayMode の操作、キーボードとマウス入力のシミュレーション、指定したソース行での一時停止とローカル変数の読み取り、その行の実行回数の計測ができます。
-- **Editor を止めるダイアログを扱う**：Windows と macOS でダイアログの内容を読み取り、認識できるメッセージボックスのボタンをラベルで押せます。
+- **Editor を止めるダイアログを扱う**：Windows と macOS でダイアログの内容を読み取り、認識できるメッセージボックスのボタンをラベルで押せます。ボタンが読めない場合は `press-dialog-button --close-window` で閉じられます。キャンセルが目的に合い、作業が失われない場合だけ使ってください。
 - **任意の C# を実行**：既存のコマンドでできない操作は、AI に Editor 内で C# を直接実行させられます。
 - **拡張**：C# で独自のコマンドを作り、AI 向けの skill を添えられます。
 
@@ -102,7 +102,7 @@ tloop execute-dynamic-code --code 'using UnityEngine; Debug.Log("Hello from tloo
 | 用途 | コマンド |
 | --- | --- |
 | Editor の状態確認、実行中コマンドの取り消し | `status`、`cancel` |
-| ダイアログの確認、メッセージボックスのボタン操作（Windows / macOS） | `get-dialogs`、`press-dialog-button` |
+| ダイアログの確認、ボタン操作、ボタンを読めないウィンドウの閉鎖（Windows / macOS） | `get-dialogs`、`press-dialog-button` |
 | Editor の起動・再起動 | `launch` |
 | コンパイル、オフラインコンパイルチェック | `compile`、`compile-check` |
 | テストと Console | `run-tests`、`get-logs`、`clear-console` |
@@ -146,6 +146,8 @@ Windows で確認済みです。
 
 - **Tuanjie 1.9.1**（Editor バージョン `2022.3.62t9`、このリポジトリの開発プロジェクトが使うバージョン）：GUI の Editor で、`launch`（`-r` による再起動を含む）、コンパイル、PlayMode、スクリーンショット、録画、hot reload、ソース上の一時停止、対象を絞った EditMode テストが通りました。
 - **Tuanjie 1.10.3**（Editor バージョン `2022.3.62t15`）：batchmode で動かした Editor で、パッケージのインポート、接続、対象を絞ったテスト、オフラインコンパイルチェックが通りました。
+
+macOS でダイアログを読み取って操作するには、`tloop` を実行するアプリを「システム設定 → プライバシーとセキュリティ → アクセシビリティ」で許可してください。
 
 macOS / Linux の Tuanjie Editor と、ほかの Tuanjie バージョンは未検証です。Windows では `focus-window` が OS のフォアグラウンドロックで拒否されることがあります。詳細と既知の問題は [Tuanjie 互換性メモ](docs/tuanjie-compatibility.md) を参照してください。
 

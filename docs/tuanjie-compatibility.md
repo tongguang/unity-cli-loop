@@ -373,6 +373,26 @@ and Linux behavior was not exercised live. The additive heartbeat field keeps
 the existing IPC protocol version, and the fork retains its release metadata
 and excludes the upstream Unity-only CI dependency updates.
 
+The buttonless modal window import (upstream #3681, through `c8c082b13`) adds
+`press-dialog-button --close-window` on Windows and macOS. It keeps the Tuanjie
+identities, protocol version 5, independent release metadata, and explicit
+Release workflow. macOS dialog inspection and answers now use Accessibility
+directly and no longer require Automation access to System Events.
+
+On Windows with Tuanjie 1.9.1, the rebuilt development CLI passed
+`scripts/check-tuanjie.ps1`: zero compile errors or warnings and all 21
+`CliVersionComparerTests` cases passed, with none skipped. Live checks using
+`ModalWindowCloseProbe` confirmed that a UI Toolkit modal with unreadable
+buttons closes with its initial `Cancel` result, no open dialog returns
+`DIALOG_NOT_OPEN` while the Editor remains Ready, and a native message box
+returns `DIALOG_HAS_BUTTONS` without closing until `--label Cancel` is used.
+Nested modals were listed and closed inner first, then outer; their logs
+confirmed both closes, and the Editor returned to Ready. The full Go CLI checks
+and all four platform builds passed, as did skill size, generated tool catalog,
+file length, asmdef policy, and C# complexity checks. This establishes live
+Windows behavior; the imported shell harness targets macOS, whose Editor
+behavior was not exercised locally.
+
 `scripts/check-tuanjie.ps1` checks this project against the Tuanjie Editor that
 already has it open. It confirms the Editor can take a command, compiles the
 project and fails on any error or warning, then runs the `CliVersionComparerTests`

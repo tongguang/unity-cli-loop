@@ -51,6 +51,8 @@ const (
 	ErrorCodeDialogNotOpen = "DIALOG_NOT_OPEN"
 	// ErrorCodeDialogButtonNotFound is returned when the frontmost dialog has no button with the given label.
 	ErrorCodeDialogButtonNotFound = "DIALOG_BUTTON_NOT_FOUND"
+	// ErrorCodeDialogHasButtons is returned when tloop press-dialog-button --close-window finds that the frontmost dialog lists buttons, which must be pressed by label instead.
+	ErrorCodeDialogHasButtons = "DIALOG_HAS_BUTTONS"
 	// ErrorCodeDialogNotAnswerable is returned when tloop cannot look at or press the dialog on this system.
 	ErrorCodeDialogNotAnswerable = "DIALOG_NOT_ANSWERABLE"
 	// ErrorCodeDialogCheckFailed is returned when the operating system could not be asked which dialogs are open.
