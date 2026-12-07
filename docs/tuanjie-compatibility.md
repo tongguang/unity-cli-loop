@@ -393,6 +393,25 @@ file length, asmdef policy, and C# complexity checks. This establishes live
 Windows behavior; the imported shell harness targets macOS, whose Editor
 behavior was not exercised locally.
 
+The output-size and installer import (upstream #3690, #3699, and #3704, through
+`4af8843f8`) compacts piped JSON, returns hierarchies up to 16 KB inline, omits
+empty screenshot metadata, and removes duplicate dynamic-code failure fields.
+The POSIX installer leaves shell profiles untouched when its directory is
+already on PATH or its managed block is current, preserves permissions when
+updating a stale block, and refuses unterminated blocks. Tuanjie identities,
+protocol version 5, independent release metadata, and the explicit Release
+workflow are preserved. Upstream Unity marketing comparisons and legacy npm
+cleanup do not apply to this fork and are excluded.
+
+On Windows with Tuanjie 1.9.1, `scripts/check-tuanjie.ps1` compiled with zero
+errors and warnings. All 143 cases across ten affected EditMode classes passed,
+with none skipped. The imported hierarchy tests and touched dynamic-code tests
+fail explicitly on unexpected cancellation. Live development-CLI checks returned
+a small hierarchy inline as one-line JSON (617 bytes), and a deliberately invalid
+snippet returned its compilation diagnostics without duplicate fields or wrapped
+source (754 bytes). These checks establish Windows Editor behavior; the POSIX
+installer regressions run on Linux CI rather than this Windows Editor.
+
 `scripts/check-tuanjie.ps1` checks this project against the Tuanjie Editor that
 already has it open. It confirms the Editor can take a command, compiles the
 project and fails on any error or warning, then runs the `CliVersionComparerTests`

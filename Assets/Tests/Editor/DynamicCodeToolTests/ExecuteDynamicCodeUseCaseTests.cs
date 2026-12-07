@@ -609,19 +609,28 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.DynamicCodeToolTests
                     Timings = new List<string> { "retry timing" }
                 });
             ExecuteDynamicCodeUseCase useCase = new(runtime);
-            ExecuteDynamicCodeResponse response = await useCase.ExecuteAsync(
-                new ExecuteDynamicCodeSchema
-                {
-                    Code = "int x = 1",
-                    CompileOnly = false
-                },
-                CancellationToken.None);
+            ExecuteDynamicCodeResponse response;
+            try
+            {
+                response = await useCase.ExecuteAsync(
+                    new ExecuteDynamicCodeSchema
+                    {
+                        Code = "int x = 1",
+                        CompileOnly = false
+                    },
+                    CancellationToken.None);
+            }
+            catch (OperationCanceledException)
+            {
+                Assert.Fail("Dynamic-code use case was unexpectedly canceled.");
+                throw;
+            }
 
             Assert.That(response.Success, Is.False);
             Assert.That(runtime.Requests, Has.Count.EqualTo(2));
             Assert.That(response.Timings, Contains.Item("retry timing"));
-            Assert.That(response.Diagnostics, Has.Count.EqualTo(1));
-            Assert.That(response.Diagnostics[0].ErrorCode, Is.EqualTo("CS0029"));
+            Assert.That(response.CompilationErrors, Has.Count.EqualTo(1));
+            Assert.That(response.CompilationErrors[0].ErrorCode, Is.EqualTo("CS0029"));
         }
 
         [Test]
@@ -649,16 +658,25 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.DynamicCodeToolTests
                     }
                 });
             ExecuteDynamicCodeUseCase useCase = new(runtime);
-            ExecuteDynamicCodeResponse response = await useCase.ExecuteAsync(
-                new ExecuteDynamicCodeSchema
-                {
-                    Code = "return x;"
-                },
-                CancellationToken.None);
+            ExecuteDynamicCodeResponse response;
+            try
+            {
+                response = await useCase.ExecuteAsync(
+                    new ExecuteDynamicCodeSchema
+                    {
+                        Code = "return x;"
+                    },
+                    CancellationToken.None);
+            }
+            catch (OperationCanceledException)
+            {
+                Assert.Fail("Dynamic-code use case was unexpectedly canceled.");
+                throw;
+            }
 
-            Assert.That(response.Diagnostics, Has.Count.EqualTo(1));
+            Assert.That(response.CompilationErrors, Has.Count.EqualTo(1));
 
-            string[] contextLines = response.Diagnostics[0].Context
+            string[] contextLines = response.CompilationErrors[0].Context
                 .Split(new[] { '\n' }, System.StringSplitOptions.RemoveEmptyEntries);
             int targetLineIndex = System.Array.FindIndex(contextLines, line => line.StartsWith("L10:"));
 

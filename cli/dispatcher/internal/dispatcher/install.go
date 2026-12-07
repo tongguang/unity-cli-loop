@@ -140,7 +140,6 @@ func writeInstallCompletion(stdout io.Writer, goos string) {
 		return
 	}
 	if goos == "darwin" || goos == "linux" {
-		clicore.WriteLine(stdout, "The package-owned shell PATH entry was configured.")
 		return
 	}
 

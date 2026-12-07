@@ -74,30 +74,30 @@ func TestWriteInstallCompletionForWindowsMentionsPath(t *testing.T) {
 	}
 }
 
-func TestWriteInstallCompletionForMacMentionsPath(t *testing.T) {
-	// Verifies macOS install output reports the shell PATH setup.
+func TestWriteInstallCompletionForMacLeavesPathReportingToScript(t *testing.T) {
+	// Verifies macOS install output leaves shell PATH reporting to the setup script.
 	var stdout bytes.Buffer
 
 	writeInstallCompletion(&stdout, "darwin")
 
 	output := stdout.String()
-	if !strings.Contains(output, "shell PATH") {
-		t.Fatalf("install completion missing shell PATH:\n%s", output)
+	if strings.Contains(output, "shell PATH") {
+		t.Fatalf("install completion must not claim a shell PATH change:\n%s", output)
 	}
 	if strings.Contains(output, "npm") {
 		t.Fatalf("install completion must not mention npm:\n%s", output)
 	}
 }
 
-func TestWriteInstallCompletionForLinuxMentionsPath(t *testing.T) {
-	// Verifies Linux install output reports the shell PATH setup.
+func TestWriteInstallCompletionForLinuxLeavesPathReportingToScript(t *testing.T) {
+	// Verifies Linux install output leaves shell PATH reporting to the setup script.
 	var stdout bytes.Buffer
 
 	writeInstallCompletion(&stdout, "linux")
 
 	output := stdout.String()
-	if !strings.Contains(output, "shell PATH") {
-		t.Fatalf("install completion missing shell PATH:\n%s", output)
+	if strings.Contains(output, "shell PATH") {
+		t.Fatalf("install completion must not claim a shell PATH change:\n%s", output)
 	}
 	if strings.Contains(output, "npm") {
 		t.Fatalf("install completion must not mention npm:\n%s", output)

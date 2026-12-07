@@ -29,17 +29,17 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         }
         
         [Test]
-        public async Task ExecuteAsync_WithDefaultParameters_ReturnsHierarchyExport()
+        public async Task ExecuteAsync_WithDefaultParameters_ReturnsHierarchyInlineOrAsFile()
         {
-            // Tests that the bundled hierarchy tool executes without host-service injection.
+            // Tests that the bundled hierarchy tool executes without host-service injection and returns
+            // the hierarchy in exactly one form; which one depends on the open scenes, so it is not asserted.
             JObject parameters = new();
             
-            UnityCliLoopToolResponse baseResponse = await _tool.ExecuteAsync(parameters, System.Threading.CancellationToken.None);
+            UnityCliLoopToolResponse baseResponse = await ExecuteTool(parameters);
             GetHierarchyResponse response = baseResponse as GetHierarchyResponse;
             
             Assert.That(response, Is.Not.Null);
-            Assert.That(response.HierarchyFilePath, Is.Not.Empty);
-            Assert.That(response.Message, Does.Contain("Hierarchy data saved"));
+            Assert.That(response.Hierarchy != null, Is.Not.EqualTo(!string.IsNullOrEmpty(response.HierarchyFilePath)));
             DeleteExportedFile(response.HierarchyFilePath);
         }
         
@@ -51,7 +51,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
                 ["MaxDepth"] = 1
             };
             
-            UnityCliLoopToolResponse baseResponse = await _tool.ExecuteAsync(parameters, System.Threading.CancellationToken.None);
+            UnityCliLoopToolResponse baseResponse = await ExecuteTool(parameters);
             GetHierarchyResponse response = baseResponse as GetHierarchyResponse;
             
             Assert.That(response, Is.Not.Null);
@@ -66,7 +66,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
                 ["IncludeComponents"] = false
             };
             
-            UnityCliLoopToolResponse baseResponse = await _tool.ExecuteAsync(parameters, System.Threading.CancellationToken.None);
+            UnityCliLoopToolResponse baseResponse = await ExecuteTool(parameters);
             GetHierarchyResponse response = baseResponse as GetHierarchyResponse;
             
             Assert.That(response, Is.Not.Null);
@@ -87,6 +87,19 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             Assert.That(schema.Properties.ContainsKey("IncludeComponents"), Is.True);
             Assert.That(schema.Properties.ContainsKey("IncludePaths"), Is.True);
             Assert.That(schema.Properties.ContainsKey("UseComponentsLut"), Is.True);
+        }
+
+        private async Task<UnityCliLoopToolResponse> ExecuteTool(JObject parameters)
+        {
+            try
+            {
+                return await _tool.ExecuteAsync(parameters, System.Threading.CancellationToken.None);
+            }
+            catch (System.OperationCanceledException)
+            {
+                Assert.Fail("Hierarchy tool was unexpectedly canceled.");
+                throw;
+            }
         }
 
         private static void DeleteExportedFile(string relativePath)

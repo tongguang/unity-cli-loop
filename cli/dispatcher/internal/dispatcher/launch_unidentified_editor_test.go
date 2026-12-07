@@ -88,7 +88,7 @@ func TestRunLaunchQuitFailsWhenAnUnidentifiedEditorIsRunning(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("exit code = %d, want 1; stdout=%s stderr=%s", code, stdout, stderr)
 	}
-	if strings.Contains(stdout, `"Success": true`) || strings.Contains(stdout, launchNoProcessMessage) {
+	if strings.Contains(stdout, `"Success":true`) || strings.Contains(stdout, launchNoProcessMessage) {
 		t.Fatalf("stdout reports a successful quit: %s", stdout)
 	}
 	for _, expected := range []string{"UNITY_NOT_REACHABLE", "Tuanjie Editor", "tloop cannot tell", "unreadable", "does not name its project"} {
@@ -110,7 +110,7 @@ func TestRunLaunchQuitSucceedsWhenNoEditorCanBeTheProjects(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0; stderr=%s", code, stderr)
 	}
-	if !strings.Contains(stdout, `"Success": true`) || !strings.Contains(stdout, launchNoProcessMessage) {
+	if !strings.Contains(stdout, `"Success":true`) || !strings.Contains(stdout, launchNoProcessMessage) {
 		t.Fatalf("stdout mismatch: %s", stdout)
 	}
 }
@@ -159,7 +159,7 @@ func TestRunLaunchQuitStopsTheEditorTheDefinitiveLookupFinds(t *testing.T) {
 	if recorder.quitRequests != 1 {
 		t.Fatalf("quit requests = %d, want 1", recorder.quitRequests)
 	}
-	if !strings.Contains(stdout, `"Success": true`) {
+	if !strings.Contains(stdout, `"Success":true`) {
 		t.Fatalf("stdout mismatch: %s", stdout)
 	}
 }
