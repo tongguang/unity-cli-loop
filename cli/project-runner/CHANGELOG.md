@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.15.4](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.3...tloop-project-runner-v3.15.4) (2026-12-07)
+
+- feat: merge upstream compact output and installer fixes for Tuanjie (eda4409a)
+
 ## [3.15.3](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.2...tloop-project-runner-v3.15.3) (2026-12-04)
 
 - feat: merge upstream modal window closing for Tuanjie (e3ab15cd)
