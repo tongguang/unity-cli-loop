@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.6](https://github.com/tongguang/unity-cli-loop/compare/v3.28.5...v3.28.6) (2026-12-07)
+
+- feat: merge upstream compact output and installer fixes for Tuanjie (eda4409a)
+
 ## [3.28.5](https://github.com/tongguang/unity-cli-loop/compare/v3.28.4...v3.28.5) (2026-12-04)
 
 - feat: merge upstream modal window closing for Tuanjie (e3ab15cd)
