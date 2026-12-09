@@ -412,6 +412,30 @@ snippet returned its compilation diagnostics without duplicate fields or wrapped
 source (754 bytes). These checks establish Windows Editor behavior; the POSIX
 installer regressions run on Linux CI rather than this Windows Editor.
 
+The import through upstream `bedf0eb46` includes visible internal assertion
+failures (#3710), the background-read test race fix (#3712), worker source hash
+reuse (#3717), global-using scan reuse (#3719), and metadata-reference reuse
+(#3721). These reduce repeated hot-reload file reads and reference allocations.
+It also includes the test cleanup and stronger production-patcher coverage from
+#3715, #3716, and #3725. Tuanjie identities, protocol version 5, independent
+release metadata, and the explicit Release workflow are preserved. UniMutation
+and its test-framework upgrade (#3709, #3711, and #3724) are excluded, as are
+upstream Unity-only CI workflows. The fork's existing standalone .NET CI tests
+now run in Debug so System.Diagnostics assertions remain active.
+
+On Windows with Tuanjie 1.9.1 in Debug optimization, the scoped
+`scripts/check-tuanjie.ps1` run compiled with zero errors and warnings and
+passed all 829 cases across 27 affected EditMode classes, with none skipped.
+C# complexity, file length, and asmdef reference policy checks also passed.
+
+New cache tests cover content changes distinguished by size or write time,
+recent writes whose timestamp can repeat, and deleted references. Imported
+asynchronous cache tests and the affected background-read tests explicitly fail
+on unexpected cancellation. The standalone CompileCheckWorker tests expose an
+existing Windows cleanup limitation: five analyzer cases cannot delete loaded
+DLLs during teardown. A representative failure also reproduces with the original
+Release configuration; Linux CI remains the validation for these cases.
+
 `scripts/check-tuanjie.ps1` checks this project against the Tuanjie Editor that
 already has it open. It confirms the Editor can take a command, compiles the
 project and fails on any error or warning, then runs the `CliVersionComparerTests`

@@ -31,7 +31,7 @@ func TestDotnetTestProjectsRunInPullRequestWorkflows(t *testing.T) {
 	}
 	missing := dotnetTestProjectsMissingFromPullRequestWorkflows(projects, workflows)
 	if len(missing) > 0 {
-		t.Fatalf("dotnet test projects that no pull request workflow runs:\n%s\nAdd `dotnet test <project> --configuration Release` to .github/workflows/build-and-test.yml.", strings.Join(missing, "\n"))
+		t.Fatalf("dotnet test projects that no pull request workflow runs:\n%s\nAdd `dotnet test <project> --configuration Debug` to .github/workflows/build-and-test.yml.", strings.Join(missing, "\n"))
 	}
 }
 
@@ -41,7 +41,7 @@ const scheduledWorkflowHeader = "on:\n  schedule:\n    - cron: '0 18 * * *'\n  w
 
 // Tests that only projects run with dotnet test by a pull request workflow count as wired.
 func TestDotnetTestProjectsMissingFromPullRequestWorkflows(t *testing.T) {
-	runBlockForA := "      - run: |\n          dotnet test tests/A/A.csproj --configuration Release\n"
+	runBlockForA := "      - run: |\n          dotnet test tests/A/A.csproj --configuration Debug\n"
 	cases := []struct {
 		name            string
 		projects        []string
@@ -75,7 +75,7 @@ func TestDotnetTestProjectsMissingFromPullRequestWorkflows(t *testing.T) {
 		{
 			name:            "options first, quoted, dot-slash",
 			projects:        []string{"tests/A/A.csproj"},
-			workflow:        pullRequestWorkflowHeader + "      - run: dotnet test --configuration Release \"./tests/A/A.csproj\"\n",
+			workflow:        pullRequestWorkflowHeader + "      - run: dotnet test --configuration Debug \"./tests/A/A.csproj\"\n",
 			expectedMissing: []string{},
 		},
 		{
