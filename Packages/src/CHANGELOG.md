@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.7](https://github.com/tongguang/unity-cli-loop/compare/v3.28.6...v3.28.7) (2026-12-09)
+
+- fix: merge upstream hot-reload performance fixes for Tuanjie (c69c567a)
+
 ## [3.28.6](https://github.com/tongguang/unity-cli-loop/compare/v3.28.5...v3.28.6) (2026-12-07)
 
 - feat: merge upstream compact output and installer fixes for Tuanjie (eda4409a)
