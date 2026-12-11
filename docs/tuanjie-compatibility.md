@@ -219,6 +219,30 @@ the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
 
+The December 2026 upstream import through `5a6120916` includes hot-reload
+reference-path deduplication (#3736), snapshot scanning and MVID allocation
+improvements (#3745), targeted compiled-type PDB reads (#3746), and pause-point
+method filtering by source file (#3743). It also imports the cached compilation
+assembly test helpers (#3735), migration-test corrections (#3730), and redundant
+pause-point test removals (#3727 and #3737).
+
+Go builds use 1.27.5 with the updated x/net, x/crypto and x/sys dependencies
+(#3740, #3732 and #3733). CodeQL 4.39.5 and its 2.27.6 SARIF guard (#3660)
+are integrated into the fork's unified CI. Tuanjie identities, protocol version
+5, independent release metadata, package dependencies and explicit release
+workflow are preserved. UniMutation updates, Unity-only CI changes, the Unity
+6.7 unsafe-code conditional and upstream README comparisons are excluded.
+
+On Windows with Tuanjie 1.9.1 in Debug optimization, compilation reported zero
+errors and warnings. The scoped EditMode runs covered 1,656 distinct cases with
+none skipped. Three existing snapshot tests initially exceeded Mono's legacy
+Windows path limit (272-279 characters); their temporary-root prefix was shortened
+without changing production paths. The complete snapshot class and nine classes
+using the changed shared test helpers then passed all 197 cases. New regressions
+cover both path separators for snapshot filenames and changed-sibling detection.
+C# complexity, file length, asmdef reference policy and Actions security checks
+also passed.
+
 The November 2026 upstream dialog and hot-reload import was verified on Windows
 with Tuanjie 1.9.1 (`2022.3.62t9`). Compilation reported zero errors and warnings.
 The 34 affected EditMode test classes covered 997 cases: 972 passed initially;

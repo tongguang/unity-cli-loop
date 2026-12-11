@@ -321,7 +321,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
                 FixtureProjectRelativePath);
             Assert.That(File.Exists(realSnapshotPath), Is.True);
 
-            string fakeRoot = Path.Combine(Path.GetTempPath(), "tloop-hot-reload-snapshot-tamper-" + Guid.NewGuid().ToString("N"));
+            string fakeRoot = CreateSnapshotTestRoot();
             string fakeSnapshotDir = HotReloadSourceSnapshotLayout.AssemblyDirectory(fakeRoot, TestAssemblyName, mvid);
             Directory.CreateDirectory(fakeSnapshotDir);
             string fakeSnapshotPath = HotReloadSourceSnapshotLayout.SourcePath(fakeSnapshotDir, FixtureProjectRelativePath);
@@ -503,7 +503,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
         {
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             string realDllPath = TestAssemblyDllPath(projectRoot);
-            string fakeRoot = Path.Combine(Path.GetTempPath(), "tloop-hot-reload-snapshot-other-build-" + Guid.NewGuid().ToString("N"));
+            string fakeRoot = CreateSnapshotTestRoot();
             string dllPath = TestAssemblyDllPath(fakeRoot);
             Directory.CreateDirectory(Path.GetDirectoryName(dllPath));
             File.Copy(realDllPath, dllPath);
@@ -695,6 +695,12 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
             File.Copy(realSnapshotPath, targetPath);
         }
 
+        // Keeps the assembly name, MVID and hashed filename below Mono's legacy Windows path limit.
+        private static string CreateSnapshotTestRoot()
+        {
+            return Path.Combine(Path.GetTempPath(), "tloop-" + Guid.NewGuid().ToString("N"));
+        }
+
         // Copies the fixture's real snapshot under a temporary root with its first byte flipped.
         private static string WriteTamperedSnapshotTree(string projectRoot, string dllPath)
         {
@@ -704,7 +710,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
                 FixtureProjectRelativePath);
             Assert.That(File.Exists(realSnapshotPath), Is.True, "Precondition: the real snapshot must exist.");
 
-            string fakeRoot = Path.Combine(Path.GetTempPath(), "tloop-hot-reload-snapshot-miss-" + Guid.NewGuid().ToString("N"));
+            string fakeRoot = CreateSnapshotTestRoot();
             string fakeSnapshotDir = HotReloadSourceSnapshotLayout.AssemblyDirectory(fakeRoot, TestAssemblyName, mvid);
             Directory.CreateDirectory(fakeSnapshotDir);
             byte[] tampered = File.ReadAllBytes(realSnapshotPath);

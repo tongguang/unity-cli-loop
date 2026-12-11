@@ -26,18 +26,20 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
         /// What: a sibling whose on-disk bytes differ from its snapshot is returned, and the
         /// edited file itself is excluded even when it also differs.
         /// </summary>
-        [Test]
-        public void DetectFromSnapshotDirectory_WhenSiblingBytesDiffer_ReturnsSiblingAndExcludesEditedFile()
+        [TestCase("Assets/Sibling.cs")]
+        [TestCase(@"Assets\Sibling.cs")]
+        public void DetectFromSnapshotDirectory_WhenSiblingBytesDiffer_ReturnsSiblingAndExcludesEditedFile(
+            string siblingRelative)
         {
             string projectRoot = CreateTempProjectRoot();
             try
             {
                 string editedRelative = "Assets/Edited.cs";
-                string siblingRelative = "Assets/Sibling.cs";
+                string normalizedSiblingRelative = siblingRelative.Replace('\\', '/');
                 WriteProjectFile(projectRoot, editedRelative, "edited-disk");
-                WriteProjectFile(projectRoot, siblingRelative, "sibling-disk");
+                WriteProjectFile(projectRoot, normalizedSiblingRelative, "sibling-disk");
                 WriteSnapshot(projectRoot, "Asm-mvid", editedRelative, "edited-snapshot");
-                WriteSnapshot(projectRoot, "Asm-mvid", siblingRelative, "sibling-snapshot");
+                WriteSnapshot(projectRoot, "Asm-mvid", normalizedSiblingRelative, "sibling-snapshot");
 
                 HotReloadChangedSiblingScanResult result =
                     HotReloadChangedSiblingSourceDetector.DetectFromSnapshotDirectory(
@@ -49,7 +51,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor.HotReload
                 Assert.That(result.ChangedSiblingAbsolutePaths, Has.Length.EqualTo(1));
                 Assert.That(
                     result.ChangedSiblingAbsolutePaths[0],
-                    Is.EqualTo(AbsoluteProjectPath(projectRoot, siblingRelative)));
+                    Is.EqualTo(AbsoluteProjectPath(projectRoot, normalizedSiblingRelative)));
                 Assert.That(result.ScanLimitWarning, Is.EqualTo(string.Empty));
             }
             finally
