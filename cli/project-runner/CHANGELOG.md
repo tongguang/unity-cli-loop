@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.15.5](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.4...tloop-project-runner-v3.15.5) (2026-12-11)
+
+- perf: merge upstream PDB and hot-reload optimizations for Tuanjie (3306c2dd)
+
 ## [3.15.4](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.3...tloop-project-runner-v3.15.4) (2026-12-07)
 
 - feat: merge upstream compact output and installer fixes for Tuanjie (eda4409a)

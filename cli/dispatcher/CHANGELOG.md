@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.17.7](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.6...dispatcher-v3.17.7) (2026-12-11)
+
+- perf: merge upstream PDB and hot-reload optimizations for Tuanjie (3306c2dd)
+
 ## [3.17.6](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.5...dispatcher-v3.17.6) (2026-12-07)
 
 - feat: merge upstream compact output and installer fixes for Tuanjie (eda4409a)
