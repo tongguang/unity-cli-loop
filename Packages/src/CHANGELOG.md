@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.9](https://github.com/tongguang/unity-cli-loop/compare/v3.28.8...v3.28.9) (2026-12-14)
+
+- fix: merge upstream Play Mode compile recovery for Tuanjie (d61a3ed1)
+
 ## [3.28.8](https://github.com/tongguang/unity-cli-loop/compare/v3.28.7...v3.28.8) (2026-12-14)
 
 - feat: merge upstream batch launch and offscreen capture for Tuanjie (48eb27e3)
