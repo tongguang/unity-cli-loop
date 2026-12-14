@@ -1095,13 +1095,20 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             FakeControlPlayModeEditorStateService editorState = new(isPlaying: true, isPaused: false);
             ControlPlayModeUseCase useCase = new ControlPlayModeUseCase(
                 editorStateService: editorState,
-                editorFocusStateProvider: new FakeEditorFocusStateProvider(false));
+                editorFocusStateProvider: new FakeEditorFocusStateProvider(isFocused: false, isBatchMode: false));
 
-            ControlPlayModeResponse response = await useCase.ExecuteAsync(
-                new ControlPlayModeSchema { Action = PlayModeAction.Status },
-                CancellationToken.None);
+            try
+            {
+                ControlPlayModeResponse response = await useCase.ExecuteAsync(
+                    new ControlPlayModeSchema { Action = PlayModeAction.Status },
+                    CancellationToken.None);
 
-            Assert.That(response.Warning, Is.EqualTo("The Unity Editor is unfocused while Play Mode is running, so Play Mode progress may be throttled. Run `tloop focus-window`, or use the `pause-point --await`/`--trigger` flow instead of polling for progress."));
+                Assert.That(response.Warning, Is.EqualTo("The Unity Editor is unfocused while Play Mode is running, so Play Mode progress may be throttled. Run `tloop focus-window`, or use the `pause-point --await`/`--trigger` flow instead of polling for progress."));
+            }
+            catch (OperationCanceledException)
+            {
+                Assert.Fail("The editor focus check was unexpectedly canceled.");
+            }
         }
 
         /// <summary>
@@ -1113,23 +1120,58 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             FakeControlPlayModeEditorStateService editorState = new(isPlaying: true, isPaused: false);
             ControlPlayModeUseCase useCase = new ControlPlayModeUseCase(
                 editorStateService: editorState,
-                editorFocusStateProvider: new FakeEditorFocusStateProvider(true));
+                editorFocusStateProvider: new FakeEditorFocusStateProvider(isFocused: true, isBatchMode: false));
 
-            ControlPlayModeResponse response = await useCase.ExecuteAsync(
-                new ControlPlayModeSchema { Action = PlayModeAction.Status },
-                CancellationToken.None);
+            try
+            {
+                ControlPlayModeResponse response = await useCase.ExecuteAsync(
+                    new ControlPlayModeSchema { Action = PlayModeAction.Status },
+                    CancellationToken.None);
 
-            Assert.That(response.Warning, Is.Empty);
+                Assert.That(response.Warning, Is.Empty);
+            }
+            catch (OperationCanceledException)
+            {
+                Assert.Fail("The editor focus check was unexpectedly canceled.");
+            }
+        }
+
+        /// <summary>
+        /// What: Status returns no unfocused Editor hint in a batch Editor, which is not throttled while unfocused.
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_WhenStatusIsPlayingInBatchMode_ReturnsNoHint()
+        {
+            FakeControlPlayModeEditorStateService editorState = new(isPlaying: true, isPaused: false);
+            ControlPlayModeUseCase useCase = new ControlPlayModeUseCase(
+                editorStateService: editorState,
+                editorFocusStateProvider: new FakeEditorFocusStateProvider(isFocused: false, isBatchMode: true));
+
+            try
+            {
+                ControlPlayModeResponse response = await useCase.ExecuteAsync(
+                    new ControlPlayModeSchema { Action = PlayModeAction.Status },
+                    CancellationToken.None);
+
+                Assert.That(response.Warning, Is.Empty);
+            }
+            catch (OperationCanceledException)
+            {
+                Assert.Fail("The editor focus check was unexpectedly canceled.");
+            }
         }
 
         private sealed class FakeEditorFocusStateProvider : IEditorFocusStateProvider
         {
-            public FakeEditorFocusStateProvider(bool isFocused)
+            public FakeEditorFocusStateProvider(bool isFocused, bool isBatchMode)
             {
                 IsFocused = isFocused;
+                IsBatchMode = isBatchMode;
             }
 
             public bool IsFocused { get; }
+
+            public bool IsBatchMode { get; }
         }
 
         private sealed class FakeControlPlayModeEditorStateService : IControlPlayModeEditorStateService

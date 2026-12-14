@@ -289,7 +289,7 @@ func unityServerNotRespondingAfterDispatchError(err UnityServerNotRespondingErro
 		NextActions: []string{
 			"Check Unity Console logs and project state because Unity may have received the request.",
 			"Retry only after confirming the previous command did not run or has finished.",
-			"Run `tloop focus-window` if Unity appears stalled in the background.",
+			"If a GUI Tuanjie Editor appears stalled in the background, run `tloop focus-window`.",
 		},
 		Details: map[string]any{
 			"Endpoint": err.Endpoint,

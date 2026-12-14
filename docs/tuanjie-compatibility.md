@@ -102,9 +102,15 @@ The two options are mutually exclusive. Replacing an already running Editor requ
 `launch --restart`.
 
 Process discovery recognizes `Tuanjie.exe` on Windows, `Tuanjie.app` on macOS,
-and the `Tuanjie` executable on Linux. Batch Editors and asset import workers remain
-excluded. Restart, quit, window focus, and
+and the `Tuanjie` executable on Linux. It recognizes a batch Editor only when the
+command line includes both `-batchmode` and `-launchedByTloop`. Other batch jobs
+and asset import workers remain excluded. Restart, quit, window focus, and
 offline compile safety checks share this process discovery.
+
+`tloop launch --batch` keeps graphics enabled and passes `-ignorecompilererrors`.
+Plain launch reuses a batch Editor and reports how to switch back to the GUI.
+Save any work before switching modes with `--restart`. Batch Editors do not need
+focus for rendering. See [batch capture limits](../Packages/src/Editor/FirstPartyTools/Screenshot/Skill/references/batch-editor.md).
 
 Crash diagnostics search Tuanjie's default Editor logs and check that a log
 belongs to the requested project before using it. Tuanjie uses
@@ -218,6 +224,26 @@ embedded verifier succeeded against that same downloaded bundle and tag commit;
 the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
+
+The import through `b409a9d5f` includes batch launch and offscreen Game View
+capture (#3749), Windows render and startup fixes (#3754), camera size resets
+after a Game window closes (#3758 and #3760), and the screenshot overlay test
+correction (#3761). The fork retains its Editor discovery, launch marker,
+protocol version 5, package identity and release workflow. The upstream V2 CLI
+paths and game-ci workflow pin are excluded. When a process scan fails, IPC
+alone cannot identify the Editor mode, so `--batch` reports the scan failure.
+
+On Windows with Tuanjie 1.9.1 and Direct3D 11, the batch Editor compiled with
+zero errors and warnings. The 21 scoped EditMode classes had 247 passes and
+four platform skips for the macOS/Linux display bridge. Both plain launch and
+batch launch reused the same process. The focus command refused a batch Editor.
+A 640x480 screenshot included a Screen Space Overlay image, and a recording
+captured its movement. Opening and closing a Game window left the camera at
+1194x660 until the next screenshot restored 640x480. No Console errors appeared.
+In a separate project with this local package, a batch Editor started with an
+intentional script error. `tloop compile` reported CS1029 at the expected file
+and line, then compiled cleanly in the same process after the script was fixed.
+The macOS and Linux Editor paths were not exercised live.
 
 The December 2026 upstream import through `5a6120916` includes hot-reload
 reference-path deduplication (#3736), snapshot scanning and MVID allocation

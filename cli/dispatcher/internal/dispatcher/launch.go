@@ -38,6 +38,7 @@ type launchOptions struct {
 	restart        bool
 	quit           bool
 	deleteRecovery bool
+	batch          bool
 	editorVersion  string
 	editorPath     string
 	platform       string
@@ -166,8 +167,8 @@ func findLaunchRunningProcess(
 	}
 	// Sandboxes can block the process scan (e.g. /bin/ps). A responding project IPC
 	// proves Unity is running, so plain launch must not fail on the scan alone.
-	// Restart and quit still fail because they need a process id to kill.
-	if !options.restart && !options.quit {
+	// Restart and quit need a PID. Only a process scan can confirm batch mode.
+	if !options.restart && !options.quit && !options.batch {
 		if answers, readiness := probeProjectIpcAnswers(ctx, projectRoot, deps); answers {
 			if options.logFile != "" {
 				clierrors.WriteClassifiedError(stderr, launchLogFileNeedsProcessScanError(options.logFile, err), clierrors.ErrorContext{ProjectRoot: projectRoot, Command: clicore.LaunchCommandName})
@@ -213,7 +214,11 @@ func handleExistingLaunchProcess(
 			clierrors.WriteClassifiedError(stderr, launchLogFileRequiresRestartError(options.logFile), clierrors.ErrorContext{ProjectRoot: projectRoot, Command: clicore.LaunchCommandName})
 			return "", true, 1
 		}
-		return "", true, waitForExistingLaunchReadiness(ctx, projectRoot, runningProcess.Pid, stdout, stderr, deps)
+		if options.batch && !runningProcess.Batch {
+			clierrors.WriteClassifiedError(stderr, launchBatchRequiresRestartError(), clierrors.ErrorContext{ProjectRoot: projectRoot, Command: clicore.LaunchCommandName})
+			return "", true, 1
+		}
+		return "", true, waitForExistingLaunchReadiness(ctx, projectRoot, runningProcess, options.batch, stdout, stderr, deps)
 	}
 	stopMethod, err := stopUnityProcess(ctx, projectRoot, runningProcess.Pid, deps)
 	if err != nil {
@@ -244,18 +249,27 @@ func launchEditorSelectionRequiresRestartError(options launchOptions) error {
 	}
 }
 
-func waitForExistingLaunchReadiness(ctx context.Context, projectRoot string, pid int, stdout io.Writer, stderr io.Writer, deps launchDeps) int {
-	logLaunchExistingFocusWithDeps(ctx, projectRoot, pid, deps)
+func waitForExistingLaunchReadiness(
+	ctx context.Context,
+	projectRoot string,
+	runningProcess *unityprocess.UnityProcess,
+	batchRequested bool,
+	stdout io.Writer,
+	stderr io.Writer,
+	deps launchDeps,
+) int {
+	focusExistingLaunchProcess(ctx, projectRoot, runningProcess, deps)
 	spinner := ui.NewLaunchSpinner(stdout, stderr)
 	defer spinner.Stop()
 	writeLaunchReadinessWait(stdout, spinner)
-	readiness, err := waitForLaunchReadinessWithDeps(ctx, projectRoot, false, deps)
+	readiness, err := waitForLaunchReadinessWithDeps(ctx, projectRoot, false, runningProcess.Batch, deps)
 	if err != nil {
 		clierrors.WriteClassifiedError(stderr, err, clierrors.ErrorContext{ProjectRoot: projectRoot, Command: clicore.LaunchCommandName})
 		return 1
 	}
 	spinner.Stop()
-	return writeExistingLaunchReadyResponse(stdout, stderr, projectRoot, pid, readiness)
+	message := existingLaunchReadyMessage(runningProcess.Batch, batchRequested, readiness)
+	return writeExistingLaunchReadyResponse(stdout, stderr, projectRoot, runningProcess.Pid, message, readiness)
 }
 
 func startUnityAndWaitForReadiness(
@@ -304,6 +318,9 @@ func startUnityAndWaitForReadiness(
 	if options.logFile != "" {
 		clicore.WriteFormat(stdout, "Editor Log: %s\n", options.logFile)
 	}
+	if options.batch {
+		clicore.WriteLine(stdout, "Editor mode: batch (no window)")
+	}
 
 	command := newUnityLaunchCommand(unityPath, buildUnityLaunchArgs(projectRoot, options))
 	if err := command.Start(); err != nil {
@@ -319,9 +336,13 @@ func startUnityAndWaitForReadiness(
 		clierrors.WriteClassifiedError(stderr, err, clierrors.ErrorContext{ProjectRoot: projectRoot, Command: clicore.LaunchCommandName})
 		return 1
 	}
-	logLaunchFreshFocusWithDeps(ctx, projectRoot, currentPid, deps)
+	// Why skipped for batch: a batch Editor has no window to bring forward, so focusing it only
+	// activates the app.
+	if !options.batch {
+		logLaunchFreshFocusWithDeps(ctx, projectRoot, currentPid, deps)
+	}
 	writeLaunchReadinessWait(stdout, spinner)
-	readiness, err := waitForLaunchReadinessWithDeps(ctx, projectRoot, options.restart, deps)
+	readiness, err := waitForLaunchReadinessWithDeps(ctx, projectRoot, options.restart, options.batch, deps)
 	if err != nil {
 		clierrors.WriteClassifiedError(stderr, err, clierrors.ErrorContext{ProjectRoot: projectRoot, Command: clicore.LaunchCommandName})
 		return 1
@@ -337,7 +358,7 @@ func startUnityAndWaitForReadiness(
 // tloopLaunchMarkerArg tells an Editor started by tloop launch apart from one started by
 // Tuanjie Hub or by hand when several Tuanjie processes are running. Tuanjie ignores arguments it
 // does not know, so the marker only shows up in the process command line and Editor.log.
-const tloopLaunchMarkerArg = "-launchedByTloop"
+const tloopLaunchMarkerArg = unityprocess.LaunchMarkerArg
 
 func buildUnityLaunchArgs(projectRoot string, options launchOptions) []string {
 	launchArgs := []string{"-projectPath", projectRoot}
@@ -346,6 +367,14 @@ func buildUnityLaunchArgs(projectRoot string, options launchOptions) []string {
 	}
 	if options.logFile != "" {
 		launchArgs = append(launchArgs, "-logFile", options.logFile)
+	}
+	// Why -batchmode alone and not -nographics: it leaves the graphics device, which screenshot and
+	// recording tools need, while the Editor still runs without a window.
+	// Why -ignorecompilererrors for batch only: a batch Editor aborts startup when scripts do not compile,
+	// so without it the caller could never reach the Editor to see and fix the errors. A GUI Editor ignores
+	// the switch and shows the Safe Mode prompt instead, which launch answers on its own.
+	if options.batch {
+		launchArgs = append(launchArgs, "-batchmode", "-ignorecompilererrors")
 	}
 	launchArgs = append(launchArgs, tloopLaunchMarkerArg)
 	return launchArgs

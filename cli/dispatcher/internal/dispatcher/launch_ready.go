@@ -23,6 +23,12 @@ const (
 		"still has compile errors; run tloop compile to list them."
 )
 
+const (
+	// Said when plain launch reuses a batch Editor: the caller likely expected a window and gets none.
+	launchAlreadyRunningBatchReadyMessage = "Tuanjie is already running in batch mode and ready. " +
+		"Run tloop launch --restart to replace it with a GUI Editor."
+)
+
 type launchReadyResponse struct {
 	Success           bool   `json:"Success"`
 	Ready             bool   `json:"Ready"`
@@ -72,7 +78,7 @@ func writeDetectionFallbackLaunchReadyResponse(
 }
 
 func writeExistingLaunchReadyResponse(
-	stdout io.Writer, stderr io.Writer, projectRoot string, currentPid int, readiness launchReadiness,
+	stdout io.Writer, stderr io.Writer, projectRoot string, currentPid int, message string, readiness launchReadiness,
 ) int {
 	return writeLaunchResponse(stdout, stderr, launchReadyResponse{
 		Success:               true,
@@ -84,8 +90,19 @@ func writeExistingLaunchReadyResponse(
 		SafeModePromptIgnored: readiness.safeModePromptIgnored,
 		OlderPackageProtocol:  readiness.olderPackageProtocol,
 		ProjectRoot:           projectRoot,
-		Message:               launchReadyMessageAfter(launchAlreadyRunningReadyMessage, readiness),
+		Message:               message,
 	})
+}
+
+// existingLaunchReadyMessage words the reuse result. Why the batch wording only without --batch: plain launch
+// asks for an Editor to work in, and a reused batch Editor starts without a window, so the caller must learn that and how
+// to get one; launch --batch asked for exactly what it got.
+func existingLaunchReadyMessage(reusedBatch bool, batchRequested bool, readiness launchReadiness) string {
+	message := launchAlreadyRunningReadyMessage
+	if reusedBatch && !batchRequested {
+		message = launchAlreadyRunningBatchReadyMessage
+	}
+	return launchReadyMessageAfter(message, readiness)
 }
 
 // launchReadyMessageAfter adds to message what the wait did or saw on the way that the caller must know.

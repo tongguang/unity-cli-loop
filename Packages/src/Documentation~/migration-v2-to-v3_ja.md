@@ -38,7 +38,7 @@
 
 誤ってSafe Modeに入ってしまっても、やり直せます。Safe Modeではパッケージのコードが動かないため、移行状態は何も記録されていません。Unityを再起動して `Ignore` を選べば、以下のとおりウィザードが開きます。
 
-CLIから起動してもこのダイアログは回避できません。`tloop launch` でも同じダイアログが出ます。Unityの `-ignorecompilererrors` はGUIモードではこのダイアログを抑止しないため、`tloop launch` はこの引数を渡しません。
+CLIから起動してもこのダイアログは回避できません。`tloop launch` でも同じダイアログが出ます。Tuanjieの `-ignorecompilererrors` はGUIモードではこのダイアログを抑止しません。コンパイルエラーがあっても起動できるように、`tloop launch --batch` の場合だけこの引数を渡します。
 
 ## Step 2: Migrateを押す
 
