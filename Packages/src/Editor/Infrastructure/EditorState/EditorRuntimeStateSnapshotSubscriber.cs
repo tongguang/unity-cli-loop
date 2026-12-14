@@ -31,8 +31,10 @@ namespace io.github.hatayama.UnityCliLoop.Infrastructure
             UnityCliLoopEditorStateSnapshot.SetPlayState(
                 EditorApplication.isPlaying,
                 EditorApplication.isPaused);
+            bool isCompiling = EditorApplication.isCompiling;
             UnityCliLoopEditorStateSnapshot.SetCompileState(
-                EditorApplication.isCompiling,
+                isCompiling,
+                isCompiling && PlayModeHeldCompile.IsHeld(),
                 EditorApplication.isUpdating);
         }
     }

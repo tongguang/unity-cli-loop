@@ -225,6 +225,20 @@ the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
 
+The import through `2518798e3` adds guidance to `tloop status` and BUSY
+responses when a compile needs Play Mode to end (#3767). Missing windows in
+batch mode now come with capture and recording instructions (#3769). On macOS
+and Linux with graphics enabled, closing the last Game View restores the
+windowless size (#3768), and `set-game-view-size --reset` closes only a window
+opened by the size command (#3771). Windows keeps its hidden render host and
+leaves the Game View open on reset. The retired replay-input skill stays out.
+
+On Windows, the Tuanjie 1.9.1 batch Editor compiled with zero errors and
+warnings. Across 20 EditMode classes, 147 cases passed and six platform-specific
+cases were skipped. The new PlayMode size test also skipped on Windows. Live
+requests for missing Game and Inspector windows returned the expected
+`tloop` instructions. The macOS and Linux Editor paths were not run live.
+
 The import through `2d51440e8` (#3764) lets `tloop control-play-mode --action Stop`
 end Play Mode when the Editor holds a pending compile until playback ends.
 `tloop compile` reports `COMPILE_BLOCKED_BY_PLAY_MODE` immediately. If the Debug

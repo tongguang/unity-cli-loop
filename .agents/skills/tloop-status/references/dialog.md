@@ -90,3 +90,13 @@ Press a button only when it clearly fits what the user asked for. Ask the user f
 - On macOS, both need Accessibility access for the app that runs tloop (System Settings > Privacy & Security > Accessibility); macOS does not ask for it, so allow it there before the first use. On Windows, neither needs a permission.
 - Not while the macOS screen is locked: macOS does not let tloop read other apps' windows then, so `get-dialogs` returns `DIALOG_CHECK_FAILED` and says the screen is locked. Unlock it, or ask the user to.
 - Not a Tuanjie Editor started as administrator on Windows while tloop runs as a standard user: tloop cannot tell which project that Editor has open, so `get-dialogs` returns `DIALOG_CHECK_FAILED` and `press-dialog-button` returns `DIALOG_ANSWER_FAILED` with `SafeToRetry: true`. Nothing is pressed; ask the user to answer the dialog.
+
+## How tloop status finds a dialog
+
+Tuanjie 1.9.1 lacks Unity 6000.7 dialog events. On Windows and macOS, tloop inspects the Editor's windows for dialogs and startup prompts.
+
+- When the Editor would report `Ready`, `Compiling`, or `ImportingAssets`, Windows checks after 0.3 seconds of main-thread inactivity. macOS checks after a second if the main thread still has not run when asked again.
+- Both systems check after 5 seconds of main-thread inactivity during a command, or when Tuanjie runs without its server.
+- On Linux, tloop cannot inspect the windows. A blocking dialog can appear as `Busy`, `MainThreadBlocked`, or `ServerUnavailable`.
+
+On macOS, the app running tloop needs Accessibility access. Windows needs no extra permission. If inspection fails, the state stays the same. Once the main thread has been inactive for at least 5 seconds, `DialogCheckError` explains the failure. A dialog may still be open.
