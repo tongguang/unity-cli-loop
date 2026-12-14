@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.17.9](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.8...dispatcher-v3.17.9) (2026-12-14)
+
+- fix: merge upstream compile guidance and batch Game View fixes for Tuanjie (5fa21b6a)
+
 ## [3.17.8](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.7...dispatcher-v3.17.8) (2026-12-14)
 
 - feat: merge upstream batch launch and offscreen capture for Tuanjie (48eb27e3)
