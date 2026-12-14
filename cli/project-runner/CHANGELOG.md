@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.15.7](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.6...tloop-project-runner-v3.15.7) (2026-12-14)
+
+- fix: merge upstream Play Mode compile recovery for Tuanjie (d61a3ed1)
+
 ## [3.15.6](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.5...tloop-project-runner-v3.15.6) (2026-12-14)
 
 - feat: merge upstream batch launch and offscreen capture for Tuanjie (48eb27e3)
