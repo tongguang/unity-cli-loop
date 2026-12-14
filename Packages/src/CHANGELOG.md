@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.28.8](https://github.com/tongguang/unity-cli-loop/compare/v3.28.7...v3.28.8) (2026-12-14)
+
+- feat: merge upstream batch launch and offscreen capture for Tuanjie (48eb27e3)
+- perf: merge upstream PDB and hot-reload optimizations for Tuanjie (3306c2dd)
+
 ## [3.28.7](https://github.com/tongguang/unity-cli-loop/compare/v3.28.6...v3.28.7) (2026-12-09)
 
 - fix: merge upstream hot-reload performance fixes for Tuanjie (c69c567a)
