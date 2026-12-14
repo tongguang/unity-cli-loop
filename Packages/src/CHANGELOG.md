@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.11](https://github.com/tongguang/unity-cli-loop/compare/v3.28.10...v3.28.11) (2026-12-14)
+
+- fix: merge upstream pause point regression checks and clarify tloop output (021ab475)
+
 ## [3.28.10](https://github.com/tongguang/unity-cli-loop/compare/v3.28.9...v3.28.10) (2026-12-14)
 
 - fix: merge upstream compile guidance and batch Game View fixes for Tuanjie (5fa21b6a)
