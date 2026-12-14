@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.10](https://github.com/tongguang/unity-cli-loop/compare/v3.28.9...v3.28.10) (2026-12-14)
+
+- fix: merge upstream compile guidance and batch Game View fixes for Tuanjie (5fa21b6a)
+
 ## [3.28.9](https://github.com/tongguang/unity-cli-loop/compare/v3.28.8...v3.28.9) (2026-12-14)
 
 - fix: merge upstream Play Mode compile recovery for Tuanjie (d61a3ed1)
