@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.17.8](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.7...dispatcher-v3.17.8) (2026-12-14)
+
+- feat: merge upstream batch launch and offscreen capture for Tuanjie (48eb27e3)
+
 ## [3.17.7](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.6...dispatcher-v3.17.7) (2026-12-11)
 
 - perf: merge upstream PDB and hot-reload optimizations for Tuanjie (3306c2dd)
