@@ -2,9 +2,10 @@
 set -e
 # Regression harness for the KeyStateAfterPauseInterruption trap:
 # 1) A pause-point hit during simulate-keyboard Press must report
-#    InterruptedByPausePoint=true (early return).
-# 2) Resuming within 3s of the interrupt must NOT re-apply a discarded
-#    queued press edge (device stays unpressed without a new CLI input).
+#    InterruptedByPausePoint=true (early return) and PressDeliveredToGame=true,
+#    since the marker fires only after a gameplay update read the pressed key.
+# 2) Resuming within the apply timeout must NOT press the key again
+#    (device stays unpressed without a new CLI input).
 # 3) After a >6s pause, ReleaseAll while still paused must restore key
 #    state without clearing pause-point captures, then a fresh Press succeeds.
 # See docs/regression-harness.md.
@@ -91,7 +92,8 @@ run_tloop enable-pause-point --file "$MARKER_FILE" --line "$MARKER_LINE" --timeo
 
 log "Pressing Space for ${PRESS_DURATION}s (the key-down should hit the marker)..."
 START_SECONDS=$(date +%s)
-run_tloop simulate-keyboard --action Press --key Space --duration "$PRESS_DURATION" > "$RESULT_FILE" 2>&1 || true
+# Why stdout only: jq reads this file as JSON, and notices the CLI prints on stderr would break it.
+run_tloop simulate-keyboard --action Press --key Space --duration "$PRESS_DURATION" > "$RESULT_FILE" || true
 # Why interrupt clock starts here: delayed-apply Red only fires when resume is within
 # EDITOR_FRAME_WAIT_TIMEOUT_MS of the interrupt, not of the Play CLI call.
 INTERRUPT_AT=$(date +%s)
@@ -99,7 +101,7 @@ ELAPSED_SECONDS=$(( INTERRUPT_AT - START_SECONDS ))
 
 INTERRUPTED="$(jq -r '.InterruptedByPausePoint' "$RESULT_FILE")"
 SUCCESS="$(jq -r '.Success' "$RESULT_FILE")"
-MESSAGE="$(jq -r '.Message' "$RESULT_FILE")"
+DELIVERED="$(jq -r '.PressDeliveredToGame' "$RESULT_FILE")"
 
 if [ "$SUCCESS" != "true" ] || [ "$INTERRUPTED" != "true" ]; then
     log "FAIL: expected Success=true and InterruptedByPausePoint=true, got Success=$SUCCESS InterruptedByPausePoint=$INTERRUPTED"
@@ -107,14 +109,12 @@ if [ "$SUCCESS" != "true" ] || [ "$INTERRUPTED" != "true" ]; then
     exit 1
 fi
 
-case "$MESSAGE" in
-    *"queued input edge was discarded"*) ;;
-    *)
-        log "FAIL: Interrupted message missing 'queued input edge was discarded'"
-        cat "$RESULT_FILE"
-        exit 1
-        ;;
-esac
+# The marker is inside the branch that runs only after Update saw Space held.
+if [ "$DELIVERED" != "true" ]; then
+    log "FAIL: expected PressDeliveredToGame=true because Update saw Space held, got $DELIVERED"
+    cat "$RESULT_FILE"
+    exit 1
+fi
 
 # Why: a swallowed pause completes only after the full requested duration, so
 # an early return is what distinguishes a real interruption from a coincidence.
@@ -126,7 +126,7 @@ fi
 
 log "PASS scenario 1: Press interrupted after ${ELAPSED_SECONDS}s (< ${PRESS_DURATION}s)."
 
-# --- Scenario 2: resume within 3s of interrupt must not re-press ---
+# --- Scenario 2: resume within the apply timeout must not re-press ---
 log "Scenario 2: probe device while still paused, clear sticky latch, resume within ${APPLY_TIMEOUT_SECONDS}s of interrupt..."
 probe_space_state 1
 PROBE_RESULT="$(jq -r '.Result' "$PROBE_FILE")"
@@ -183,7 +183,7 @@ run_tloop control-play-mode --action Stop > /dev/null
 log "Scenario 3: interrupt, hold pause >6s, ReleaseAll while paused (captures intact), resume, Press must succeed..."
 run_tloop control-play-mode --action Play > /dev/null
 run_tloop enable-pause-point --file "$MARKER_FILE" --line "$MARKER_LINE" --timeout-seconds 60 > /dev/null
-run_tloop simulate-keyboard --action Press --key Space --duration "$PRESS_DURATION" > "$RESULT_FILE" 2>&1 || true
+run_tloop simulate-keyboard --action Press --key Space --duration "$PRESS_DURATION" > "$RESULT_FILE" || true
 INTERRUPTED3="$(jq -r '.InterruptedByPausePoint' "$RESULT_FILE")"
 PAUSE_POINT_ID="$(jq -r '.PausePointId // empty' "$RESULT_FILE")"
 if [ "$INTERRUPTED3" != "true" ]; then
@@ -195,7 +195,7 @@ fi
 sleep 7
 
 # Why before Play: ReleaseAll must work while paused; that is the recovery path under test.
-run_tloop simulate-keyboard --action ReleaseAll > "$RESULT_FILE" 2>&1 || true
+run_tloop simulate-keyboard --action ReleaseAll > "$RESULT_FILE" || true
 RELEASE_SUCCESS="$(jq -r '.Success' "$RESULT_FILE")"
 RELEASE_ACTION="$(jq -r '.Action' "$RESULT_FILE")"
 if [ "$RELEASE_SUCCESS" != "true" ] || [ "$RELEASE_ACTION" != "ReleaseAll" ]; then
@@ -222,7 +222,7 @@ esac
 
 run_tloop control-play-mode --action Play > /dev/null
 
-run_tloop simulate-keyboard --action Press --key Space --duration 0.2 > "$RESULT_FILE" 2>&1 || true
+run_tloop simulate-keyboard --action Press --key Space --duration 0.2 > "$RESULT_FILE" || true
 PRESS_SUCCESS="$(jq -r '.Success' "$RESULT_FILE")"
 PRESS_INTERRUPTED="$(jq -r '.InterruptedByPausePoint // false' "$RESULT_FILE")"
 ALREADY_DOWN="$(jq -r '.PressEdgeKeyAlreadyPressedBeforeQueue // false' "$RESULT_FILE")"

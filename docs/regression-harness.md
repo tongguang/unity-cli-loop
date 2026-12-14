@@ -25,11 +25,16 @@ they are not part of automated CI. Run them manually (or via an agent) before
 merging a PR that touches the pause-point, simulate-keyboard, or hot-reload
 code paths the scenario covers.
 
+The three scripts that use `KeyStateAfterPauseInterruption` need an Input System
+keyboard in Play Mode. A batch Tuanjie Editor can start without one. In that
+case, add a virtual keyboard with `InputSystem.AddDevice<Keyboard>()` on each
+Play Mode entry when `Keyboard.current` is null.
+
 ## Existing scenarios
 
 | Trap | Scene | Script |
 |------|-------|--------|
-| Key state after a pause-point interruption: (1) Press reports `InterruptedByPausePoint`, (2) resume within the apply-timeout window after interrupt must not re-press, (3) after a >6s pause `ReleaseAll` while still paused restores keys without clearing captures, then a fresh Press succeeds | `Assets/RegressionHarness/KeyStateAfterPauseInterruption/` | `scripts/regression-harness-key-state-after-pause-interruption.sh` |
+| Key state after a pause-point interruption: (1) Press reports `InterruptedByPausePoint` and `PressDeliveredToGame`, (2) resume within the apply-timeout window after interrupt must not re-press, (3) after a >6s pause `ReleaseAll` while still paused restores keys without clearing captures, then a fresh Press succeeds | `Assets/RegressionHarness/KeyStateAfterPauseInterruption/` | `scripts/regression-harness-key-state-after-pause-interruption.sh` |
 | `await-pause-point --trigger` hits within the marker timeout instead of waiting out the triggered command's full duration | `Assets/RegressionHarness/KeyStateAfterPauseInterruption/` (reused) | `scripts/regression-harness-pause-point-trigger.sh` |
 | `enable-pause-point --await --resume-play --trigger` resumes a manually paused PlayMode before firing the input trigger and hits within the marker timeout | `Assets/RegressionHarness/KeyStateAfterPauseInterruption/` (reused) | `scripts/regression-harness-resume-play-paused-arm.sh` |
 | A pause point armed on a physics message method (or a method called one hop from one) can miss a GameObject that already existed before arming. The miss itself is environment-dependent and does not reproduce deterministically (see below) -- the harness runs three scenarios (direct/OnCollisionEnter2D, indirect callee with priming, and OnTriggerEnter2D), each triggering a fresh contact after arming and classifying the result from the component's own hit counter plus `IsHit` | `Assets/RegressionHarness/PhysicsCallbackExistingInstance/` | `scripts/regression-harness-physics-callback-existing-instance.sh` |
