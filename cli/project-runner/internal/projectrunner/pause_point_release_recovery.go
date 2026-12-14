@@ -25,6 +25,11 @@ const compileAlreadyInProgressErrorCode = "COMPILE_ALREADY_IN_PROGRESS"
 
 const compileEditorUpdatingErrorCode = "COMPILE_EDITOR_UPDATING"
 
+const compileBlockedByPlayModeErrorCode = "COMPILE_BLOCKED_BY_PLAY_MODE"
+
+// The switch to Debug already took effect. Once Play Mode ends, resume the original command.
+const pausePointPlayModeRefusalNextAction = "Run 'tloop control-play-mode --action Stop' to let Tuanjie recompile in Debug mode. Then rerun 'tloop enable-pause-point'."
+
 var sendSetCodeOptimizationDebug = sendSetCodeOptimizationDebugFromUnity
 
 var waitPausePointRecoveryBusyRetry = waitContextDuration
@@ -258,10 +263,33 @@ func recoverReleaseCodeOptimization(
 	var compileOut bytes.Buffer
 	code := runFreshCompileForPausePointRecovery(ctx, connection, map[string]any{}, &compileOut, stderr)
 	if code != 0 {
-		relayCapturedOutput(stdout, compileOut.Bytes())
+		relayCapturedOutput(stdout, pointPlayModeRefusalBackToEnable(compileOut.Bytes()))
 		return code
 	}
 	return 0
+}
+
+// pointPlayModeRefusalBackToEnable rewrites the next action of a recovery compile refused in Play
+// Mode; any other output, including output it cannot parse, passes through unchanged.
+func pointPlayModeRefusalBackToEnable(raw []byte) []byte {
+	fields := map[string]json.RawMessage{}
+	if json.Unmarshal(raw, &fields) != nil {
+		return raw
+	}
+	errorCode := ""
+	if json.Unmarshal(fields["ErrorCode"], &errorCode) != nil || errorCode != compileBlockedByPlayModeErrorCode {
+		return raw
+	}
+	nextActions, err := json.Marshal([]string{pausePointPlayModeRefusalNextAction})
+	if err != nil {
+		return raw
+	}
+	fields["NextActions"] = nextActions
+	rewritten, err := json.Marshal(fields)
+	if err != nil {
+		return raw
+	}
+	return rewritten
 }
 
 func completeEnableWithReleaseRecovery(

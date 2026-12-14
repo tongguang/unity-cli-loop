@@ -225,6 +225,22 @@ the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
 
+The import through `2d51440e8` (#3764) lets `tloop control-play-mode --action Stop`
+end Play Mode when the Editor holds a pending compile until playback ends.
+`tloop compile` reports `COMPILE_BLOCKED_BY_PLAY_MODE` immediately. If the Debug
+switch for a pause point triggered the compile, the project runner directs the
+caller back to `tloop enable-pause-point` after stopping. The development project
+does not use UniMutation, so its upstream update (#3763) is excluded.
+
+On Windows with Tuanjie 1.9.1 in batch mode, compilation reported zero errors
+and warnings. All 133 tests across ten EditMode classes passed. The Editor
+started a Debug recompile immediately and correctly rejected Stop while it ran.
+To exercise the pending case, the probe selected Recompile After Finished Playing
+and temporarily locked assembly reloads. The CLI returned the refusal in 161 ms,
+Stop succeeded, and the queued compile completed after the probe released the
+lock on Play Mode exit. The original preference was restored and the Editor
+returned to Ready with no Console errors.
+
 The import through `b409a9d5f` includes batch launch and offscreen Game View
 capture (#3749), Windows render and startup fixes (#3754), camera size resets
 after a Game window closes (#3758 and #3760), and the screenshot overlay test
