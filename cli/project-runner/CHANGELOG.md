@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.15.9](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.8...tloop-project-runner-v3.15.9) (2026-12-15)
+
+- fix: merge upstream input release and Game View capture fixes for Tuanjie (8dc5ad5e)
+
 ## [3.15.8](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.7...tloop-project-runner-v3.15.8) (2026-12-14)
 
 - fix: merge upstream compile guidance and batch Game View fixes for Tuanjie (5fa21b6a)

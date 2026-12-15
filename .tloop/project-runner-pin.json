@@ -2,5 +2,5 @@
   "dispatcherArchiveManifest": "04f5f6cf7f52f1ec543b5cf96839121c2ef28dd8a80a5b1a128d19f04c6955ce  tloop-dispatcher-windows-amd64.zip.sha256\n0a4bcdf6cbbe8aac56c2b52483902319beb05802825a142b566c3f3be473332f  tloop-dispatcher-darwin-arm64.tar.gz\n15fa15334105bacdfac6a11c8259d76bdf5803d8b17efd3aae21fe0046f46843  tloop-dispatcher-darwin-arm64.tar.gz.sha256\n2eab0ed70eae974b76adf554d6841aeb48f389120de36fbadf48a3c613336279  install.ps1\n6664fb7d5d362df6aad02427b6d8f6c744fcda6140da7c0375647acaa3d429e1  install.sh\n6a2a30c4a5cd1d425efb7ad27266debe725667f0f6e2d7621efd156427b5e044  tloop-dispatcher-windows-amd64.zip\n86afd24cc96f4c700f36a7f7aac9a6bace8671947d14416f88d417ef6eeb1d2d  install.sh.sha256\n8e9c350562cbc4aebf2fe32da2eaf08f422bec95732276dbf6fecc5416b0e94d  tloop-dispatcher-darwin-amd64.tar.gz.sha256\na4d3aec1235f10da89ce1e4d044796d90ce9005a9058167e31632193603a84f0  tloop-dispatcher-linux-amd64.tar.gz\nbe48973c66bf771f50f263f3bcfec8631ee19385a854d951fda710cf87235a7c  install.ps1.sha256\nc7245260b01b1d3890da4718098a47d8cd13c65e2bd1a0a2193dd65de82309ac  tloop-dispatcher-linux-amd64.tar.gz.sha256\nf5ce2efa4b63a1d029cc79b0c250f84175e71dfa0ff82170a355a855817a7f16  tloop-dispatcher-darwin-amd64.tar.gz",
   "dispatcherReleaseTag": "dispatcher-v3.17.9",
   "minimumDispatcherVersion": "3.14.0",
-  "projectRunnerVersion": "3.15.8"
+  "projectRunnerVersion": "3.15.9"
 }
