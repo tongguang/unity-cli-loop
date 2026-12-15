@@ -31,9 +31,9 @@ Record the Game View during Play Mode, or any Editor window with `--window-name`
 
 Record the broken state first and check the symptom shows in the sheets or numbers, then record the fix. If the broken state does not show it, report the fix as unverified.
 
-## Batch Editor
+## Recording without a Game View
 
-In a batch Editor (`tloop launch --batch`, no window) a Game View recording needs no window: the Game cameras render offscreen at 640x480 with overlay UI, and `--resolution-scale` still applies. `--window-name` recordings fail until that window is open. For a larger size, open a Game window first with `tloop game-view-mode --to GameView` (or `tloop set-game-view-size`); recordings then use its size.
+In a batch Editor (`tloop launch --batch`) or the macOS/Linux GUI with both Game View and Simulator closed, cameras render offscreen at 640x480 with overlay UI. `--resolution-scale` still applies. For a larger size, open a Game View with `tloop game-view-mode --to GameView` or `tloop set-game-view-size`. The Windows GUI requires an open Game View or Simulator. For `--window-name`, open the named window first.
 
 ## Tool Reference
 

@@ -20,7 +20,7 @@ tloop set-game-view-size [--width <width> --height <height>] [--reset]
 |-----------|------|---------|-------------|
 | `--width` | integer | unset | Target Game View rendering width in pixels. Provide with `--height` to change the resolution. |
 | `--height` | integer | unset | Target Game View rendering height in pixels. Provide with `--width` to change the resolution. |
-| `--reset` | flag | - | Removes the `tloop` size entries this tool added from every platform group of the Game View size list, saves the list, and restores the size that was selected before this tool selected its entry. In a macOS or Linux batch Editor it also closes the Game View that a size change opened. Cannot be combined with `--width` / `--height`. |
+| `--reset` | flag | - | Removes the `tloop` size entries this tool added from every platform group of the Game View size list, saves the list, and restores the size that was selected before this tool selected its entry. In a batch Editor it also closes the Game View that a size change opened. Cannot be combined with `--width` / `--height`. |
 
 ## Output
 
@@ -55,5 +55,5 @@ tloop set-game-view-size --reset
 - `--reset` removes those entries from every group and selects the size that was selected before the first change in the current Editor session. That earlier selection is remembered only within the Editor session (it survives a domain reload, not an Editor restart); when it is unknown or no longer exists, the first entry of the group (`Free Aspect`) is selected and `Message` says so. A selection you made yourself in the meantime is kept. The selection is restored only for the current platform group (the one of the active build target); in other groups the entry is removed and Tuanjie keeps or clamps the selection on its own.
 - Under the Device Simulator the Game View size does not apply: a change or `--reset` returns `Success: false` and changes nothing. Run `tloop game-view-mode --to GameView` first, or pick a device with `tloop game-view-mode --device <name>` to change the simulated screen size. Reading without arguments still works and reports the Simulator's rendering size with `View: Simulator`.
 - With no Play Mode view open, reading reports `View: None` with `0x0` and opens nothing. A size change opens a visible Game View. A reset with no view open removes the entries and has no selection to restore.
-- In a macOS or Linux batch Editor with graphics enabled, `--reset` closes only the Game View this command opened. Captures return to 640x480. A Game View opened by `game-view-mode` or a script stays open. On Windows the window stays open because closing it leaves `Screen` at the window's size until the Editor restarts.
+- In a batch Editor with graphics enabled, `--reset` closes only the Game View this command opened. Captures return to 640x480. A Game View opened by `game-view-mode` or a script stays open. In a GUI Editor, resetting the size keeps the window open.
 - Width and height must be provided together and be positive.

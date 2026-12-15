@@ -289,36 +289,11 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             }
         }
 
-        // Reads and vertically flips the Play Mode view RT into a Texture2D (top-left origin).
+        // Reads the Play Mode view RT upright into a Texture2D, then applies resolution scaling.
         internal static Texture2D ReadPlayModeViewTexture(RenderTexture rt, float resolutionScale)
         {
-            RenderTextureDescriptor flipDescriptor = new(rt.width, rt.height, rt.format, 0);
-            // Why sRGB: Blit samples the source through sRGB decode in Linear color space, so the
-            // destination must re-encode on write; ReadPixels copies raw destination bytes into the
-            // PNG, which viewers interpret as sRGB. In Gamma color space this flag is ignored.
-            flipDescriptor.sRGB = true;
-
-            // Capture the caller's active target before Blit: Blit leaves the destination
-            // assigned to RenderTexture.active, so saving afterwards would "restore" the
-            // temporary itself and releasing it would warn about an active render texture.
-            RenderTexture previousActive = RenderTexture.active;
-            RenderTexture flipped = RenderTexture.GetTemporary(flipDescriptor);
-            Texture2D texture;
-            try
-            {
-                Graphics.Blit(rt, flipped, new Vector2(1f, -1f), new Vector2(0f, 1f));
-
-                RenderTexture.active = flipped;
-
-                texture = new(rt.width, rt.height, TextureFormat.RGB24, false);
-                texture.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-                texture.Apply();
-            }
-            finally
-            {
-                RenderTexture.active = previousActive;
-                RenderTexture.ReleaseTemporary(flipped);
-            }
+            Texture2D texture = new(rt.width, rt.height, TextureFormat.RGB24, false);
+            PlayModeViewReadback.ReadUpright(rt, texture);
 
             if (!Mathf.Approximately(resolutionScale, 1.0f))
             {
@@ -349,7 +324,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             await CapturedEditorSynchronizationContext.SwitchTo(editorContext, ct);
 
             Vector2 gameViewSize = Handles.GetMainGameViewSize();
-            // Why offscreen size: a batch Editor has no Play Mode view RT, so the offscreen target defines the image geometry.
+            // Why offscreen size: with no Play Mode view there is no view RT, so the offscreen target defines the image geometry.
             if (OffscreenGameRender.IsActiveForCurrentEditor())
             {
                 Vector2Int offscreenSize = OffscreenGameRender.GetRenderSize();

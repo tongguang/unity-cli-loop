@@ -225,6 +225,28 @@ the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
 
+The import through `6bacea2f7` queues simulated key and mouse releases for the
+first gameplay input update after a pause (#3774). Closing the last Play Mode
+view restores the windowless size in a Windows batch Editor and in macOS and
+Linux Editors (#3777, #3779, #3780). In a batch Editor with graphics enabled,
+`set-game-view-size --reset` now closes a Game View it opened on Windows too.
+The capture changes cover macOS and Linux without a Game View (#3782),
+OpenGL orientation (#3785), and synchronous shader compilation during
+offscreen rendering (#3786). The demo controller restores the previous frame
+rate (#3775). Replay tests remain disabled and the Unity container job
+(#3784) is excluded.
+
+On Windows with Tuanjie 1.9.1 and Direct3D 11, the upstream shader tests
+initially crashed the batch Editor by calling the camera bridge without a
+host window. They now use the same offscreen render path as captures, which
+prepares the hidden host. Compilation reported zero errors and warnings.
+All 168 scoped EditMode cases and 78 PlayMode cases passed. With a virtual
+keyboard, the pause-interruption harness passed all three scenarios.
+Closing the Game View during play restored the camera from 625x499 to
+640x480. Both the screenshot and the recording showed the red marker above
+the green one before and after closing the view. OpenGL and the macOS and
+Linux Editors were not exercised live.
+
 The import through `2518798e3` adds guidance to `tloop status` and BUSY
 responses when a compile needs Play Mode to end (#3767). Missing windows in
 batch mode now come with capture and recording instructions (#3769). On macOS
