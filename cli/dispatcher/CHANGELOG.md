@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.17.11](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.10...dispatcher-v3.17.11) (2026-12-16)
+
+- fix: merge upstream batch input, recording and Debug fixes for Tuanjie (c8c538b5)
+
 ## [3.17.10](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.9...dispatcher-v3.17.10) (2026-12-15)
 
 - fix: merge upstream input release and Game View capture fixes for Tuanjie (8dc5ad5e)
