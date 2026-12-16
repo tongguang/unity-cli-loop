@@ -149,7 +149,7 @@
     },
     {
       "name": "focus-window",
-      "description": "Bring the Tuanjie Editor window to front. Use when Tuanjie must be visible for visual checks or user-facing interaction.",
+      "description": "Bring the Tuanjie Editor window to front. Use only when the user asks to see Tuanjie, or when a tloop warning or error says to. It takes the user's screen, and captures, input, and Play Mode work without it.",
       "inputSchema": {
         "type": "object",
         "properties": {}

@@ -225,6 +225,28 @@ the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
 
+The import through `649ffe210` adds missing virtual input devices on Windows
+batch startup (#3788), keeps resume from opening a Game View (#3790), and
+waits for Debug recompilation (#3794). It also narrows focus warnings (#3797),
+keeps CLI-started play running in the background across domain reloads (#3800),
+restores focus on macOS (#3801), measures recording speed before requesting
+focus (#3799), lets interrupted commands clean up (#3802), and selects a
+covered Game tab before capture (#3806). The regression scripts share a
+development binary resolver from #3791. The Unity Linux container workflow
+and disabled input recording and replay paths remain excluded.
+
+On Windows with Tuanjie 1.9.1, switching from Release to Debug completed
+with the Editor ready for the next command. Compilation had zero errors and
+warnings. All 486 scoped EditMode cases, the PlayMode pause/resume test and
+the three keyboard interruption scenarios passed. With domain reload enabled
+and Run In Background initially off, the CLI enabled background play and
+restored the original setting on stop. An injected click turned the camera
+background from red to green in 640x480 screenshots and a recording with
+41 captured frames and no skips. Ctrl+C stopped a separate 35-second recording
+after 12.3 seconds and the resulting H.264 file decoded successfully. The tab
+test used a dock area without a window. Desktop focus switching and the macOS
+and Linux Editors were not exercised live.
+
 The import through `6bacea2f7` queues simulated key and mouse releases for the
 first gameplay input update after a pause (#3774). Closing the last Play Mode
 view restores the windowless size in a Windows batch Editor and in macOS and

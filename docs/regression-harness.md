@@ -20,15 +20,19 @@ This harness makes a trap's repro steps a permanent, re-runnable asset instead.
 
 ## Execution
 
-These scenarios require a running Unity Editor with the trap scene open, so
+These scenarios require a running Tuanjie Editor with the trap scene open, so
 they are not part of automated CI. Run them manually (or via an agent) before
 merging a PR that touches the pause-point, simulate-keyboard, or hot-reload
 code paths the scenario covers.
 
+The hot-reload and focus-return scripts use `scripts/resolve-dev-tloop.sh` to
+find this checkout's development binary. For scripts that call `tloop` directly,
+put `dist/<platform>` first on `PATH` and verify the resolved executable.
+
 The three scripts that use `KeyStateAfterPauseInterruption` need an Input System
-keyboard in Play Mode. A batch Tuanjie Editor can start without one. In that
-case, add a virtual keyboard with `InputSystem.AddDevice<Keyboard>()` on each
-Play Mode entry when `Keyboard.current` is null.
+keyboard in Play Mode. On Windows, `tloop launch --batch` adds a virtual
+keyboard and mouse at startup for any missing devices. Keyboard and mouse
+simulation also check for missing devices before sending input in batch mode.
 
 ## Existing scenarios
 

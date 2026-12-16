@@ -30,11 +30,13 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             GetLogsEditorStartup.Initialize();
             ScreenshotEditorStartup.Initialize();
             WindowlessPlayModeViewSize.InitializeForEditorStartup();
+            BatchResumeGameViewGuard.InitializeForEditorStartup();
             RecordVideoEditorStartup.Initialize();
 #if TLOOP_HAS_TEST_FRAMEWORK
             RunTestsTestFrameworkStartup.Initialize();
 #endif
 #if TLOOP_HAS_INPUT_SYSTEM
+            BatchEditorInputDevices.InitializeForEditorStartup();
             // Input recording and replay are disabled in this fork.
             // RecordInputEditorStartup.Initialize();
             // ReplayInputEditorStartup.Initialize();

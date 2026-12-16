@@ -10,8 +10,8 @@ Record the Game View during Play Mode, or any Editor window with `--window-name`
 
 ## Workflow
 
-1. A Game View recording needs Play Mode (`tloop control-play-mode --action Play`); `--window-name` does not.
-2. `tloop record-video --seconds 3 --trigger "simulate-keyboard --action Press --key Space"` (the trigger is a tloop command without the leading `tloop`): focuses Tuanjie, starts, runs the trigger, marks the moment it returns, waits, stops, and prints one JSON.
+1. A Game View recording needs Play Mode (`tloop control-play-mode --action Play`); `--window-name` does not. Do not focus Tuanjie first: step 2 brings it to the front only when it would miss frames, and gives the front back.
+2. `tloop record-video --seconds 3 --trigger "simulate-keyboard --action Press --key Space"` (the trigger is a tloop command without the leading `tloop`): starts, runs the trigger, marks the moment it returns, waits, stops, and prints one JSON.
 3. Read the PNG at `BurstSheetPath`: up to 32 consecutive frames, 4 columns, top-left first. `BurstFrames` gives each tile's `EncodedFrame` and `Seconds`; `BurstAnchor: "mark"` centers it on the trigger, `"largest-change"` on the biggest change.
 4. Read the PNG at `TimelineSheetPath`: the whole recording at even spacing, 5 columns.
 5. Read `FrameChange` (below).
@@ -34,6 +34,8 @@ Record the broken state first and check the symptom shows in the sheets or numbe
 ## Recording without a Game View
 
 In a batch Editor (`tloop launch --batch`) or the macOS/Linux GUI with both Game View and Simulator closed, cameras render offscreen at 640x480 with overlay UI. `--resolution-scale` still applies. For a larger size, open a Game View with `tloop game-view-mode --to GameView` or `tloop set-game-view-size`. The Windows GUI requires an open Game View or Simulator. For `--window-name`, open the named window first.
+
+When another tab covers the Game view, `start` selects the Game tab so Tuanjie can render it.
 
 ## Tool Reference
 
