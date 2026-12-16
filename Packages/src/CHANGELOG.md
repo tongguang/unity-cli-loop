@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.13](https://github.com/tongguang/unity-cli-loop/compare/v3.28.12...v3.28.13) (2026-12-16)
+
+- fix: merge upstream batch input, recording and Debug fixes for Tuanjie (c8c538b5)
+
 ## [3.28.12](https://github.com/tongguang/unity-cli-loop/compare/v3.28.11...v3.28.12) (2026-12-15)
 
 - fix: merge upstream input release and Game View capture fixes for Tuanjie (8dc5ad5e)
