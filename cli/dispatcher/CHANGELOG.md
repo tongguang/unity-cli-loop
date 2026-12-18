@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.17.12](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.11...dispatcher-v3.17.12) (2026-12-18)
+
+- feat: merge upstream windowless rendering and Linux batch launch for Tuanjie (25b45b41)
+
 ## [3.17.11](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.10...dispatcher-v3.17.11) (2026-12-16)
 
 - fix: merge upstream batch input, recording and Debug fixes for Tuanjie (c8c538b5)
