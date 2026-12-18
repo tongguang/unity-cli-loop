@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.28.14](https://github.com/tongguang/unity-cli-loop/compare/v3.28.13...v3.28.14) (2026-12-18)
+
+- feat: merge upstream windowless rendering and Linux batch launch for Tuanjie (25b45b41)
+
 ## [3.28.13](https://github.com/tongguang/unity-cli-loop/compare/v3.28.12...v3.28.13) (2026-12-16)
 
 - fix: merge upstream batch input, recording and Debug fixes for Tuanjie (c8c538b5)
