@@ -69,7 +69,7 @@ When multiple windows match (e.g., several Inspectors, or `contains` mode), all 
 
 ## Capturing without a Game View
 
-With Game View and Simulator closed, a batch Editor or the macOS/Linux GUI renders at 640x480 with overlay UI. For a larger image or the Windows GUI, run `tloop game-view-mode --to GameView` first. Window captures need an open window. See [references/batch-editor.md](references/batch-editor.md).
+With Game View and Simulator closed, rendering captures default to 640x480 with overlay UI. For a larger image, run `tloop set-game-view-size` first. Rendering requires graphics. Window captures need an open window. See [references/batch-editor.md](references/batch-editor.md).
 
 ## Notes
 

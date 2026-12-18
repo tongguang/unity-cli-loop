@@ -114,7 +114,13 @@ tloop execute-dynamic-code --code 'using UnityEngine; Debug.Log("Hello from tloo
 | PlayMode と入力 | `control-play-mode`、`simulate-keyboard`、`simulate-mouse-input`、`simulate-mouse-ui` |
 | ソース上の一時停止と変数のウォッチ | `enable-pause-point`、`await-pause-point`、`enable-watch`、`get-watch-values` |
 
-`tloop list` で現在のプロジェクトで使える全コマンドを、`tloop <command> --help` で引数を確認できます。入力シミュレーションには Input System パッケージが必要です。Linux では `focus-window` を使えません。
+`tloop list` で現在のプロジェクトで使える全コマンドを、`tloop <command> --help` で引数を確認できます。入力シミュレーションには Input System パッケージが必要です。Linux とバッチモードでは `focus-window` を使えません。
+
+### ウィンドウを開かずに撮影する
+
+`tloop launch --batch` で起動した Editor では、`tloop set-game-view-size --width 1280 --height 720` で Game ウィンドウを開かずに撮影と入力の解像度を変更できます。`tloop set-game-view-size --reset` で既定の 640×480 に戻ります。
+
+Linux で `DISPLAY` が未設定の場合、`-nographics` で起動し、`NoGraphics: true` を返します。レンダリングによる撮影、録画、Game ウィンドウの表示には X ディスプレイ（Xvfb も可）が必要です。作業を保存し、`DISPLAY` を設定してから `tloop launch --restart --batch` で再起動してください。
 
 ## その他のインストール方法
 

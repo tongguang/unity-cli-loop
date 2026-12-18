@@ -34,6 +34,13 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             }
 
             PlayModeViewKind? target = ResolveTarget(parameters.To, device);
+            // Why before the Simulator checks: without a graphics device no view can be shown at all, and loading
+            // the Simulator's devices or opening a view would only add Unity errors to the Console.
+            if (target.HasValue && !_port.CanShowViews())
+            {
+                return Fail(current, NoGraphicsDeviceMessage);
+            }
+
             bool needsSimulator = target == PlayModeViewKind.Simulator || parameters.ListDevices;
             if (needsSimulator && !_port.IsSimulatorAvailable())
             {
@@ -63,6 +70,11 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
 
             return response;
         }
+
+        private const string NoGraphicsDeviceMessage =
+            "This batch Editor has no graphics device, so it cannot show a Game view or the Simulator. " +
+            "Run tloop set-game-view-size without arguments to check the windowless size. " +
+            "To show a view, set DISPLAY on Linux (Xvfb works), then run tloop launch --restart --batch.";
 
         private static GameViewModeResponse Reject(PlayModeViewKind current, GameViewModeTarget? to, string device)
         {

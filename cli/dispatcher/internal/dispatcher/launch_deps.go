@@ -38,6 +38,7 @@ type launchDeps struct {
 	statPath                func(string) (os.FileInfo, error)
 	isUnityLockfileHeld     func(string) (bool, error)
 	sleep                   func(time.Duration)
+	lacksXDisplay           func() bool
 }
 
 func defaultLaunchDeps() launchDeps {
@@ -61,6 +62,9 @@ func defaultLaunchDeps() launchDeps {
 		statPath:                os.Stat,
 		isUnityLockfileHeld:     isUnityLockfileHeld,
 		sleep:                   time.Sleep,
+		lacksXDisplay: func() bool {
+			return launchLacksXDisplay(runtime.GOOS, os.Getenv("DISPLAY"))
+		},
 	}
 }
 

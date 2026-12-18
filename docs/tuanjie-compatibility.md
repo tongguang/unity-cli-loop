@@ -107,7 +107,12 @@ command line includes both `-batchmode` and `-launchedByTloop`. Other batch jobs
 and asset import workers remain excluded. Restart, quit, window focus, and
 offline compile safety checks share this process discovery.
 
-`tloop launch --batch` keeps graphics enabled and passes `-ignorecompilererrors`.
+`tloop launch --batch` passes `-ignorecompilererrors` and normally keeps graphics
+enabled. On Linux with an unset or blank `DISPLAY`, it adds `-nographics`.
+Both launch and reuse report `NoGraphics: true` for that process. To render,
+set `DISPLAY` to an X display such as Xvfb and restart the batch Editor.
+With graphics enabled, `tloop set-game-view-size` can change the windowless
+resolution for the session without adding a user-wide size entry.
 Plain launch reuses a batch Editor and reports how to switch back to the GUI.
 Save any work before switching modes with `--restart`. Batch Editors do not need
 focus for rendering. See [batch capture limits](../Packages/src/Editor/FirstPartyTools/Screenshot/Skill/references/batch-editor.md).
@@ -224,6 +229,23 @@ embedded verifier succeeded against that same downloaded bundle and tag commit;
 the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
+
+The import through `62bfb8e4e` brings windowless batch sizing (#3809),
+Console error classification (#3813), offscreen rendering during repaint
+(#3814), Windows GUI sizing without a Game view (#3815), and click points
+that account for both uGUI and UI Toolkit (#3816). It also includes Linux
+launch without an X display (#3819) and the corresponding window and size
+guards (#3823). The fork keeps its own launch marker, session keys and release
+metadata. Unity-only CI, V2 launch and disabled input replay paths are excluded.
+
+On Windows with Tuanjie 1.9.1, compilation had zero errors and warnings.
+All 357 scoped EditMode and 88 PlayMode cases passed. With no Game view,
+a batch Editor switched from 640x480 to 1280x720. Clicking the annotated
+button at (1024, 576) changed the camera background from red to green in
+the screenshots and recording. The recording encoded 61 frames with no
+skips. Reset restored 640x480 and removed no size entries. The Console
+reported no errors. Linux display selection and reuse were tested with Go
+fixtures. GUI, macOS and Linux Editor behavior was not exercised live.
 
 The import through `649ffe210` adds missing virtual input devices on Windows
 batch startup (#3788), keeps resume from opening a Game View (#3790), and

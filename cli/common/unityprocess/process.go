@@ -30,6 +30,8 @@ type UnityProcess struct {
 	// Batch is true for an Editor that tloop launch started with -batchmode. Such an Editor has no window,
 	// so launch does not focus it.
 	Batch bool
+	// NoGraphics tells launch that a reused Editor cannot render.
+	NoGraphics bool
 	// projectPath is empty for an Editor whose command line does not name its project, and for a Tuanjie
 	// process whose command line could not be read.
 	projectPath string
@@ -207,7 +209,7 @@ func matchMacUnityProcess(pid int, args []string) (UnityProcess, bool) {
 	if len(args) == 0 || !macUnityExecutablePattern.MatchString(args[0]) || hasNonEditorArg(args) {
 		return UnityProcess{}, false
 	}
-	return UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), Batch: hasBatchModeArg(args)}, true
+	return UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), Batch: hasBatchModeArg(args), NoGraphics: hasArgEqualFold(args, "-nographics")}, true
 }
 
 // parseMacProcArgs2 decodes the kern.procargs2 sysctl buffer layout: a leading int32
@@ -273,7 +275,7 @@ func matchLinuxUnityProcess(pid int, args []string) (UnityProcess, bool) {
 	if hasNonEditorArg(args) {
 		return UnityProcess{}, false
 	}
-	return UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), Batch: hasBatchModeArg(args)}, true
+	return UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), Batch: hasBatchModeArg(args), NoGraphics: hasArgEqualFold(args, "-nographics")}, true
 }
 
 // hasNonEditorArg reports whether argv marks an asset import worker, or a batchmode run that tloop launch
@@ -381,7 +383,7 @@ func parseWindowsUnityProcesses(output string) []UnityProcess {
 		if hasNonEditorArg(args) || !windowsUnityExecutablePattern.MatchString(command) {
 			continue
 		}
-		processes = append(processes, UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), Batch: hasBatchModeArg(args)})
+		processes = append(processes, UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), Batch: hasBatchModeArg(args), NoGraphics: hasArgEqualFold(args, "-nographics")})
 	}
 	return processes
 }

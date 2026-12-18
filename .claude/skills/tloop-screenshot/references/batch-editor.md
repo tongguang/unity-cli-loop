@@ -1,36 +1,35 @@
 # Batch Editor captures
 
-`tloop launch --batch` starts the Editor with no window. This page covers offscreen rendering and how to open a Game View for a larger image.
+`tloop launch --batch` starts the Editor with no window. Game View captures then render differently from a GUI Editor with its Game view open. This page lists the limits and how to get a larger image. A GUI Editor with no Game view or Simulator is covered at the end.
 
 ## Without a window (default)
 
 - `--capture-mode rendering` (and `auto` in Play Mode) renders the Play Mode cameras into an offscreen texture on each capture.
-- The image is 640x480. `GameViewWidth` and `GameViewHeight` report that size. `--resolution-scale` still applies on top of it.
+- The image is 640x480 unless you set another size (see below). `GameViewWidth` and `GameViewHeight` report the size. `--resolution-scale` still applies on top of it.
 - Screen Space - Overlay canvases and IMGUI (`OnGUI`) are drawn. With no Play Mode camera the rest of the image is black.
 - Only cameras that target Display 1 are rendered.
 - Nothing draws between captures, so `OnGUI` runs only while a capture or a recording frame renders.
-- Without a Game window, Play Mode can run at thousands of frames per second unless the game sets `Application.targetFrameRate`. Movement based on `Time.deltaTime` can be tiny per frame.
+- Nothing paces Play Mode either: it runs without a frame-rate cap, at thousands of frames per second, unless the game sets `Application.targetFrameRate`. Movement that scales with `Time.deltaTime` is tiny per frame.
 - Window captures (`--window-name`, or `--capture-mode auto` outside Play Mode) and window recordings fail until that window is open.
-- On Windows, entering Play Mode, closing the last Game window during play, or starting a capture or recording creates a hidden 1x1 Editor window (`UnityCliLoopOffscreenRenderHost`) if needed. Tuanjie uses it to reset the size and render cameras safely. It has no taskbar button.
-- On a Null graphics device (for example `-nographics`, which `tloop launch` does not pass), offscreen rendering is not used. Rendering capture and recording then fail at once instead of waiting.
+- Each capture renders inside a 1x1 Editor window at the top left corner of the screen, because Tuanjie renders the Play Mode cameras only while an Editor view paints. It is transparent (on Windows nearly so), never shown on macOS, has no taskbar button, and closes when the capture ends. A recording keeps one until it stops.
+- On a Null graphics device (for example `-nographics`, which `tloop launch --batch` passes only on Linux with no X display), offscreen rendering is not used. Rendering capture and recording then fail at once instead of waiting.
 
-## Larger image (opens a window)
+## Larger image (still without a window)
 
-These open a visible Game window in the batch Editor. Captures then read that window at its size:
+`tloop set-game-view-size --width W --height H` changes the size the batch Editor renders at. No window opens, and the user-wide Game View size list stays as it is.
 
-- `tloop game-view-mode --to GameView` opens the Game view at the window's current size.
-- `tloop set-game-view-size --width W --height H` opens it at that size and adds an entry to the user-wide Game View size list (`GameViewSizes.asset`, shared by every project). `--reset` removes the entry and closes the window that this command opened.
+- `Screen`, camera pixel sizes, UI layout, captures, recordings, and input coordinates all use the new size.
+- It can be set in Edit Mode or in Play Mode. It survives leaving Play Mode and domain reloads, and ends with `--reset` (back to 640x480) or when the Editor quits.
+- While Play Mode is paused, `Screen` takes the new size on the next frame, so run `tloop control-play-mode --action Step` before a capture that depends on it.
+- A recording keeps the size it started with. Frames rendered after a size change are skipped and counted in `SkippedFrameCount`, so set the size before recording.
+- Tuanjie's Editor-only `Handles.GetMainGameViewSize()` keeps answering 640x480. Editor scripts that need the size should read `Camera.pixelWidth` / `pixelHeight`.
 
-The window stays visible on screen, which is why this is opt-in. It does not come back by itself on the next batch start.
+## Opening a Game window
 
-Closing the last view restores `Screen`, camera pixel sizes, captures, and input coordinates to 640x480 within a frame in Play Mode. The next Play Mode session starts at that size.
+`tloop game-view-mode --to GameView` opens a visible Game window in the batch Editor, at the window's own size. Captures then read that window, and `set-game-view-size` changes its size. Open it only to look at the game: the window stays on screen, and `--reset` does not close it. It does not come back by itself on the next batch start. A batch Editor without a graphics device refuses to open it.
 
-## Why no window by default
+Once the window closes, the batch Editor is back at the windowless size: `Screen`, camera pixel sizes, captures, and input coordinates return to it within a frame in Play Mode, and the next Play Mode session starts at it.
 
-A window in batch mode shows UI, and batch Editors are started so that they run without one. The offscreen path keeps the default windowless.
+## GUI Editor with no Game view
 
-## GUI Editor with no Game View
-
-On macOS and Linux, closing both Game View and Simulator also enables 640x480 offscreen rendering for screenshots and Game View recordings. Opening either view restores capture at that view's size.
-
-On Windows, the GUI keeps the last view's size. Open a Game View or Simulator before taking a rendering screenshot or recording the Game View.
+A GUI Editor whose Game view and Simulator are closed captures Play Mode the same way: rendering captures and Game View recordings render the cameras offscreen at 640x480 with overlay UI, and `GameViewWidth` and `GameViewHeight` report that size. A Game view opened and closed during Play Mode leaves no trace in later captures or input coordinates. With a Game view or Simulator open again, captures read that view at its size.

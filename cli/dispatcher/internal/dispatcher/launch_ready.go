@@ -47,6 +47,7 @@ type launchReadyResponse struct {
 	// OlderPackageProtocol is left out unless the package refused this dispatcher's newer IPC
 	// protocol, so launch could confirm only that the Editor answers.
 	OlderPackageProtocol bool   `json:"OlderPackageProtocol,omitempty"`
+	NoGraphics           bool   `json:"NoGraphics,omitempty"`
 	ProjectRoot          string `json:"ProjectRoot"`
 	Message              string `json:"Message"`
 }
@@ -79,7 +80,11 @@ func writeDetectionFallbackLaunchReadyResponse(
 
 func writeExistingLaunchReadyResponse(
 	stdout io.Writer, stderr io.Writer, projectRoot string, currentPid int, message string, readiness launchReadiness,
+	noGraphics bool,
 ) int {
+	if noGraphics {
+		message += " " + launchReusedNoGraphicsNote
+	}
 	return writeLaunchResponse(stdout, stderr, launchReadyResponse{
 		Success:               true,
 		Ready:                 true,
@@ -91,6 +96,7 @@ func writeExistingLaunchReadyResponse(
 		OlderPackageProtocol:  readiness.olderPackageProtocol,
 		ProjectRoot:           projectRoot,
 		Message:               message,
+		NoGraphics:            noGraphics,
 	})
 }
 
@@ -127,7 +133,12 @@ func writeLaunchedReadyResponse(
 	previousStop launchStopMethod,
 	currentPid int,
 	readiness launchReadiness,
+	noGraphics bool,
 ) int {
+	message := launchReadyMessageAfter(launchReadyMessage, readiness)
+	if noGraphics {
+		message += " " + launchNoGraphicsNote
+	}
 	return writeLaunchResponse(stdout, stderr, launchReadyResponse{
 		Success:               true,
 		Ready:                 true,
@@ -141,7 +152,8 @@ func writeLaunchedReadyResponse(
 		SafeModePromptIgnored: readiness.safeModePromptIgnored,
 		OlderPackageProtocol:  readiness.olderPackageProtocol,
 		ProjectRoot:           projectRoot,
-		Message:               launchReadyMessageAfter(launchReadyMessage, readiness),
+		Message:               message,
+		NoGraphics:            noGraphics,
 	})
 }
 

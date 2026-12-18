@@ -118,10 +118,11 @@ tloop execute-dynamic-code --code 'using UnityEngine; Debug.Log("Hello from tloo
 
 ### 无窗口截图和录屏
 
-在尚未打开的工程中运行以下命令。批处理模式保留图形设备，可以在后台验证画面。
+在尚未打开的工程中运行以下命令。批处理模式下有图形设备就可以在后台验证画面。
 
 ```sh
 tloop launch --batch
+tloop set-game-view-size --width 1280 --height 720
 tloop control-play-mode --action Play
 tloop screenshot --capture-mode rendering
 tloop record-video --seconds 3
@@ -129,7 +130,9 @@ tloop control-play-mode --action Stop
 tloop launch --quit
 ```
 
-没有 Game 窗口时，截图和录屏默认使用 640×480，包含叠加 UI。需要更大画面时，`tloop game-view-mode --to GameView` 会打开可见窗口。关闭窗口后，下一次离屏捕获会恢复默认尺寸。
+没有 Game 窗口时，截图和录屏默认使用 640×480，包含叠加 UI。上例把批处理分辨率改为 1280×720，输入坐标同步调整，无需打开 Game 窗口。设置保留到编辑器退出，或运行 `tloop set-game-view-size --reset` 恢复默认尺寸。
+
+Linux 上未设置 `DISPLAY` 时，`tloop launch --batch` 会加上 `-nographics`，返回 `NoGraphics: true`。此时可以编译和运行测试。需要渲染截图、录屏或打开 Game 窗口时，先配置 X 显示服务（可用 Xvfb）并设置 `DISPLAY`，再重启批处理编辑器。
 
 已打开的图形界面不会自动切换到批处理模式。先保存场景，再用 `tloop launch --restart --batch` 切换。回到图形界面用 `tloop launch --restart`。重启和退出都会丢弃未保存的场景修改。
 

@@ -44,6 +44,7 @@ type launchOptions struct {
 	platform       string
 	logFile        string
 	maxDepth       int
+	noGraphics     bool
 }
 
 func tryHandleLaunchRequestWithDeps(
@@ -269,7 +270,7 @@ func waitForExistingLaunchReadiness(
 	}
 	spinner.Stop()
 	message := existingLaunchReadyMessage(runningProcess.Batch, batchRequested, readiness)
-	return writeExistingLaunchReadyResponse(stdout, stderr, projectRoot, runningProcess.Pid, message, readiness)
+	return writeExistingLaunchReadyResponse(stdout, stderr, projectRoot, runningProcess.Pid, message, readiness, runningProcess.NoGraphics)
 }
 
 func startUnityAndWaitForReadiness(
@@ -318,9 +319,8 @@ func startUnityAndWaitForReadiness(
 	if options.logFile != "" {
 		clicore.WriteFormat(stdout, "Editor Log: %s\n", options.logFile)
 	}
-	if options.batch {
-		clicore.WriteLine(stdout, "Editor mode: batch (no window)")
-	}
+	options.noGraphics = options.batch && deps.lacksXDisplay()
+	writeLaunchEditorMode(stdout, options)
 
 	command := newUnityLaunchCommand(unityPath, buildUnityLaunchArgs(projectRoot, options))
 	if err := command.Start(); err != nil {
@@ -352,7 +352,7 @@ func startUnityAndWaitForReadiness(
 	if runningProcess != nil {
 		previousPid = &runningProcess.Pid
 	}
-	return writeLaunchedReadyResponse(stdout, stderr, projectRoot, previousPid, previousStop, currentPid, readiness)
+	return writeLaunchedReadyResponse(stdout, stderr, projectRoot, previousPid, previousStop, currentPid, readiness, options.noGraphics)
 }
 
 // tloopLaunchMarkerArg tells an Editor started by tloop launch apart from one started by
@@ -368,13 +368,15 @@ func buildUnityLaunchArgs(projectRoot string, options launchOptions) []string {
 	if options.logFile != "" {
 		launchArgs = append(launchArgs, "-logFile", options.logFile)
 	}
-	// Why -batchmode alone and not -nographics: it leaves the graphics device, which screenshot and
-	// recording tools need, while the Editor still runs without a window.
+	// Keep graphics for captures unless a Linux batch Editor would fail to start without an X display.
 	// Why -ignorecompilererrors for batch only: a batch Editor aborts startup when scripts do not compile,
 	// so without it the caller could never reach the Editor to see and fix the errors. A GUI Editor ignores
 	// the switch and shows the Safe Mode prompt instead, which launch answers on its own.
 	if options.batch {
 		launchArgs = append(launchArgs, "-batchmode", "-ignorecompilererrors")
+		if options.noGraphics {
+			launchArgs = append(launchArgs, "-nographics")
+		}
 	}
 	launchArgs = append(launchArgs, tloopLaunchMarkerArg)
 	return launchArgs
