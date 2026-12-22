@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.16.0](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.11...tloop-project-runner-v3.16.0) (2026-12-22)
+
+- feat: merge upstream audio recording, value tracks and UI diagnostics for Tuanjie (7d858f8c)
+
 ## [3.15.11](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.10...tloop-project-runner-v3.15.11) (2026-12-18)
 
 - feat: merge upstream windowless rendering and Linux batch launch for Tuanjie (25b45b41)
