@@ -104,11 +104,12 @@ tloop simulate-mouse-ui --action DragEnd --x 600 --y 300
 
 ## Output
 
-The response reports `Success`, `Message`, `Action`, `HitGameObjectName`, the used
-coordinates, and `InterruptedByPausePoint`/`PausePointHits`; `UiSystem` and `HitPath` say
-which UI system was hit and give its path in the annotation's form. Two readings that matter:
-`Click`/`LongPress` on empty space still return `Success = true` with
-`HitGameObjectName = null` (drag actions on empty space fail), and on a pause-point
-interruption `Message` states whether the pointer event fired before the pause.
+Check `Success`, `Message`, `Action`, `HitGameObjectName` and coordinates. `UiSystem` and
+`HitPath` identify the annotated target. On a pause, check `InterruptedByPausePoint`,
+`PausePointHits` and whether `Message` says the event fired.
+An empty-space `Click` or `LongPress` returns `Success = true` with `HitGameObjectName = null`.
+Drags there fail. For uGUI, check `NotInteractableReason` for a rejected press and
+`BlockedTargetPath` for a covered target before retrying.
+
 Field-by-field semantics are in `references/output.md`. Verify the visual outcome with a
 follow-up `tloop screenshot --capture-mode rendering --annotate-elements`.

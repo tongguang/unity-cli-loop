@@ -230,6 +230,27 @@ the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
 
+The import through `2ef564b40` adds Play Mode audio (#3828) and per-frame
+values (#3838) to `record-video`. It fixes canceled key releases (#3825),
+drag-only click feedback and offscreen annotations (#3826), and a batch
+Game view opening when a script clears an absent pause (#3833). uGUI
+clicks report disabled or covered controls (#3832). Path searches explain
+inactive objects and filtering (#3835). The fork keeps the original
+`FindGameObjectsAdvanced` array return type and the `IsActive` field, which
+has always reported `activeSelf`. Use `ActiveInHierarchy` for the effective
+state. The audio module is enabled in the development project and remains
+optional for package users.
+
+On Windows with Tuanjie 1.9.1 in batch mode, compilation had zero errors
+and warnings. All 495 scoped EditMode and 154 PlayMode cases passed.
+A recording with both options produced 62 H.264 frames with no skips,
+two values on every frame, and non-silent 48 kHz stereo AAC. FFmpeg
+decoded both streams and the video retained its colour metadata.
+A live path search distinguished a missing child from one under an
+inactive parent. The latter returned `IsActive` and `ActiveSelf` as true
+and `ActiveInHierarchy` as false with `--include-inactive`. GUI, macOS
+and Linux Editors were not exercised in this check.
+
 The import through `62bfb8e4e` brings windowless batch sizing (#3809),
 Console error classification (#3813), offscreen rendering during repaint
 (#3814), Windows GUI sizing without a Game view (#3815), and click points

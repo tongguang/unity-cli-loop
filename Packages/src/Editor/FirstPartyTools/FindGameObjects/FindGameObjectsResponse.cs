@@ -11,6 +11,9 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
 
         public int TotalFound { get; set; }
 
+        // True when more GameObjects matched than MaxCount let the search return.
+        public bool HasMore { get; set; }
+
         public string ErrorMessage { get; set; }
 
         // For multiple selection file output
@@ -31,7 +34,12 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
 
         public string Path { get; set; }
 
-        public bool IsActive { get; set; }
+        public bool ActiveSelf { get; set; }
+
+        public bool ActiveInHierarchy { get; set; }
+
+        // Earlier tloop releases returned activeSelf under this name.
+        public bool IsActive { get => ActiveSelf; set => ActiveSelf = value; }
 
         public string Tag { get; set; }
 

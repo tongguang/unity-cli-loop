@@ -33,7 +33,9 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
                 60.0,
                 "/tmp/gameview.mp4",
                 RecordVideoQuality.medium,
-                _analyzer);
+                _analyzer,
+                null,
+                null);
         }
 
         [TearDown]
@@ -130,7 +132,9 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
                 1.0,
                 "/tmp/gameview.mp4",
                 RecordVideoQuality.medium,
-                _analyzer);
+                _analyzer,
+                null,
+                null);
             _now = 1.0;
 
             _session.Tick();
@@ -243,7 +247,9 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
                 60.0,
                 "/tmp/gameview.mp4",
                 RecordVideoQuality.high,
-                _analyzer);
+                _analyzer,
+                null,
+                null);
 
             Assert.That(_session.Snapshot().Quality, Is.EqualTo("high"));
         }
@@ -393,7 +399,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             internal RecordingAnalysisResult Result { get; } =
                 new RecordingAnalysisResult("/tmp/gameview_frames.json", new RecordingAnalysisDocument());
 
-            public void OnCapturedFrame(Texture2D frame, int encodedFrame, double seconds)
+            public void OnCapturedFrame(Texture2D frame, int encodedFrame, double seconds, IReadOnlyList<RecordingTrackSlot> trackSlots)
             {
                 CapturedFrames.Add((encodedFrame, seconds));
             }
@@ -403,7 +409,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
                 MarkSeconds.Add(seconds);
             }
 
-            public RecordingAnalysisResult Finish(string videoPath, int width, int height, int frameRate)
+            public RecordingAnalysisResult Finish(string videoPath, int width, int height, int frameRate, List<RecordingTrackSummary> tracks)
             {
                 FinishCallCount++;
                 FinishedVideoPath = videoPath;

@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Newtonsoft.Json;
 using NUnit.Framework;
 
 using io.github.hatayama.UnityCliLoop.FirstPartyTools;
@@ -49,7 +51,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         {
             LastCompletedRecordingStore.Save(CreateSnapshot());
 
-            RecordVideoResponse response = await Execute(RecordVideoAction.stop);
+            RecordVideoResponse response = await UncanceledAwaits.AwaitValueAsync(Execute(RecordVideoAction.stop));
 
             Assert.That(response.Success, Is.True);
             Assert.That(response.Message, Is.EqualTo(RecordVideoConstants.StoppedMessage));
@@ -67,7 +69,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             LastCompletedRecordingStore.Save(CreateSnapshot());
             LastCompletedRecordingStore.MarkReported();
 
-            RecordVideoResponse response = await Execute(RecordVideoAction.stop);
+            RecordVideoResponse response = await UncanceledAwaits.AwaitValueAsync(Execute(RecordVideoAction.stop));
 
             Assert.That(response.Success, Is.False);
             Assert.That(response.Message, Is.EqualTo(RecordVideoConstants.NoRecordingMessage));
@@ -82,13 +84,55 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         {
             LastCompletedRecordingStore.Save(CreateSnapshot());
 
-            RecordVideoResponse response = await Execute(RecordVideoAction.status);
+            RecordVideoResponse response = await UncanceledAwaits.AwaitValueAsync(Execute(RecordVideoAction.status));
 
             Assert.That(response.Success, Is.True);
             Assert.That(response.Message, Is.EqualTo(RecordVideoConstants.StatusIdleMessage));
             Assert.That(response.Action, Is.EqualTo("status"));
             AssertSnapshotFields(response);
             Assert.That(LastCompletedRecordingStore.TryRead().IsReported, Is.False);
+        }
+
+        /// <summary>
+        /// Verifies an automatically stopped audio recording still reports its audio after the store round trip.
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_StopWithAnAudioRecording_ReportsTheAudio()
+        {
+            RecordedAudioSummary audio = new RecordedAudioSummary
+            {
+                SampleRate = 48000,
+                Channels = 2,
+                Silent = false,
+                PeakDbfs = -20.0,
+                SoundRanges = new List<AudioSoundRange>
+                {
+                    new AudioSoundRange { StartSeconds = 0.5, EndSeconds = 1.25, PeakDbfs = -20.0 },
+                    new AudioSoundRange { StartSeconds = 2.0, EndSeconds = 2.1, PeakDbfs = -32.5 }
+                },
+                SoundRangesTruncated = false,
+                SilenceInsertedSeconds = 0.4,
+                RejectedSeconds = 0.0
+            };
+            LastCompletedRecordingStore.Save(CreateSnapshotWithAudio(audio));
+
+            RecordVideoResponse response = await UncanceledAwaits.AwaitValueAsync(Execute(RecordVideoAction.stop));
+
+            Assert.That(JsonConvert.SerializeObject(response.Audio), Is.EqualTo(JsonConvert.SerializeObject(audio)));
+        }
+
+        /// <summary>
+        /// Verifies a recording without audio leaves Audio out of the response JSON entirely.
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_StopWithoutAudio_LeavesAudioOutOfTheJson()
+        {
+            LastCompletedRecordingStore.Save(CreateSnapshot());
+
+            RecordVideoResponse response = await UncanceledAwaits.AwaitValueAsync(Execute(RecordVideoAction.stop));
+
+            Assert.That(response.Audio, Is.Null);
+            Assert.That(JsonConvert.SerializeObject(response), Does.Not.Contain("\"Audio\""));
         }
 
         /// <summary>
@@ -104,7 +148,8 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
                 FrameRate = 0
             };
 
-            RecordVideoResponse response = await new RecordVideoUseCase().ExecuteAsync(parameters, CancellationToken.None);
+            RecordVideoResponse response = await UncanceledAwaits.AwaitValueAsync(
+                new RecordVideoUseCase().ExecuteAsync(parameters, CancellationToken.None));
 
             Assert.That(response.Success, Is.False);
             Assert.That(response.Message, Does.StartWith("FrameRate must be between"));
@@ -118,7 +163,12 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
         private static VideoRecordingSnapshot CreateSnapshot()
         {
-            return new VideoRecordingSnapshot("<PROJECT_ROOT>/clip.mp4", 640, 360, 24, 48, 3, 2.5, "MaxDuration", false, "high", null, null);
+            return new VideoRecordingSnapshot("<PROJECT_ROOT>/clip.mp4", 640, 360, 24, 48, 3, 2.5, "MaxDuration", false, "high", null, null, null);
+        }
+
+        private static VideoRecordingSnapshot CreateSnapshotWithAudio(RecordedAudioSummary audio)
+        {
+            return new VideoRecordingSnapshot("<PROJECT_ROOT>/clip.mp4", 640, 360, 24, 48, 3, 2.5, "MaxDuration", false, "high", null, null, audio);
         }
 
         private static void AssertSnapshotFields(RecordVideoResponse response)

@@ -28,6 +28,12 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                     CreateFailure(parameters.Action, RecordVideoConstants.InvalidActionMessage));
             }
 
+            string trackProblem = RecordingTrackPreflight.FindActionProblem(parameters.Action, parameters.Track);
+            if (trackProblem != null)
+            {
+                return Task.FromResult(CreateFailure(parameters.Action, trackProblem));
+            }
+
             bool isLinux = Application.platform == RuntimePlatform.LinuxEditor;
             if (parameters.Action == RecordVideoAction.stop)
             {
@@ -53,14 +59,19 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             CancellationToken ct)
         {
             bool isWindowRecording = !string.IsNullOrEmpty(parameters.WindowName);
-            // A window recording paints through the Editor loop, so it does not need Play Mode.
-            if (!isWindowRecording)
+            string audioProblem = RecordVideoAudioPreflight.CheckParameters(
+                parameters.Audio,
+                isWindowRecording,
+                RecordVideoAudioModule.IsAvailable);
+            if (audioProblem != null)
             {
-                PlayModeToolPreflightResult preflight = PlayModeToolPreflightService.RequireActive();
-                if (!preflight.IsValid)
-                {
-                    return CreateFailure(RecordVideoAction.start, preflight.ErrorMessage);
-                }
+                return CreateFailure(RecordVideoAction.start, audioProblem);
+            }
+
+            string playModeProblem = FindPlayModeProblem(isWindowRecording);
+            if (playModeProblem != null)
+            {
+                return CreateFailure(RecordVideoAction.start, playModeProblem);
             }
 
             if (RecordVideoService.IsRecording)
@@ -85,16 +96,48 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                 return CreateFailure(RecordVideoAction.start, validation.ErrorMessage);
             }
 
+            // Before any source or file work, so a bad spec leaves nothing behind.
+            RecordingTrackPlan trackPlan = RecordingTrackPreflight.Prepare(parameters.Track, out string trackError);
+            if (trackError != null)
+            {
+                return CreateFailure(RecordVideoAction.start, trackError);
+            }
+
+            if (parameters.Audio)
+            {
+                audioProblem = await RecordVideoAudioModule.CheckPlayModeAudioAsync(ct).ConfigureAwait(false);
+                // The source resolution below touches Editor state before its first await.
+                await MainThreadSwitcher.SwitchToMainThread(ct);
+                if (audioProblem != null)
+                {
+                    return CreateFailure(RecordVideoAction.start, audioProblem);
+                }
+            }
+
             RecordVideoSourceResolution source = isWindowRecording
                 ? await ResolveWindowSourceAsync(parameters, ct).ConfigureAwait(false)
                 : await ResolvePlayModeViewSourceAsync(parameters, ct).ConfigureAwait(false);
-            return await StartFromSourceAsync(parameters, source, isWindowRecording, isLinux, ct).ConfigureAwait(false);
+            return await StartFromSourceAsync(parameters, source, trackPlan, isWindowRecording, isLinux, ct)
+                .ConfigureAwait(false);
+        }
+
+        // Null when the recording can run. A window recording paints through the Editor loop, so it does not need Play Mode.
+        private static string FindPlayModeProblem(bool isWindowRecording)
+        {
+            if (isWindowRecording)
+            {
+                return null;
+            }
+
+            PlayModeToolPreflightResult preflight = PlayModeToolPreflightService.RequireActive();
+            return preflight.IsValid ? null : preflight.ErrorMessage;
         }
 
         // Owns source.FrameSource until RecordVideoService.Start takes it, so every way out before that releases it.
         private static async Task<RecordVideoResponse> StartFromSourceAsync(
             RecordVideoSchema parameters,
             RecordVideoSourceResolution source,
+            RecordingTrackPlan trackPlan,
             bool isWindowRecording,
             bool isLinux,
             CancellationToken ct)
@@ -112,8 +155,14 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                     return CreateFailure(RecordVideoAction.start, source.FailureMessage);
                 }
 
-                // Re-checked because showing a tab awaits editor frames, during which another command can start its own
-                // recording.
+                // Re-checked because measuring the audio clock and showing a tab wait, and Play Mode can end meanwhile.
+                string playModeProblem = FindPlayModeProblem(isWindowRecording);
+                if (playModeProblem != null)
+                {
+                    return CreateFailure(RecordVideoAction.start, playModeProblem);
+                }
+
+                // Re-checked for the same reason: another command can have started its own recording.
                 if (RecordVideoService.IsRecording)
                 {
                     return CreateResponse(
@@ -134,6 +183,18 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                     return CreateFailure(RecordVideoAction.start, RecordVideoConstants.FrameSizeTooSmallMessage);
                 }
 
+                // Built right before the handoff: the awaits above can let objects appear or duplicate.
+                string trackError = null;
+                RecordingTrackPipeline tracks = trackPlan?.CreatePipeline(
+                    width,
+                    height,
+                    RecordingTrackPlan.CurrentMaxTextureSize,
+                    out trackError);
+                if (trackError != null)
+                {
+                    return CreateFailure(RecordVideoAction.start, trackError);
+                }
+
                 string outputPath = RecordVideoOutputPathResolver.Resolve(
                     parameters.OutputPath,
                     UnityCliLoopPathResolver.GetProjectRoot(),
@@ -152,7 +213,9 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                     height,
                     source.FrameSource,
                     !isWindowRecording,
-                    parameters.Quality);
+                    parameters.Quality,
+                    parameters.Audio,
+                    tracks);
             }
             finally
             {
@@ -442,7 +505,8 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                 SkippedFrameCount = snapshot.SkippedFrameCount,
                 ElapsedSeconds = snapshot.ElapsedSeconds,
                 StoppedBy = snapshot.StoppedBy,
-                Quality = snapshot.Quality
+                Quality = snapshot.Quality,
+                Audio = snapshot.Audio
             };
             RecordVideoResponseAnalysisMapper.Apply(response, snapshot);
             return response;
