@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.29.0](https://github.com/tongguang/unity-cli-loop/compare/v3.28.14...v3.29.0) (2026-12-22)
+
+- feat: merge upstream audio recording, value tracks and UI diagnostics for Tuanjie (7d858f8c)
+
 ## [3.28.14](https://github.com/tongguang/unity-cli-loop/compare/v3.28.13...v3.28.14) (2026-12-18)
 
 - feat: merge upstream windowless rendering and Linux batch launch for Tuanjie (25b45b41)
