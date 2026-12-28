@@ -56,7 +56,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             "Run the code path so the marker can hit, then read the outcome with: tloop pause-point-status --id \"jump\". To block until it hits without a trigger command (e.g. waiting for physics or a multi-step action): tloop await-pause-point --id \"jump\" --timeout-seconds <n>. To arm, trigger, and collect in one call: tloop enable-pause-point --await --resume-play --trigger \"<tloop subcommand without the leading 'tloop', e.g. simulate-keyboard --action Press --key Space>\".";
 
         private const string ExpectedRearmDiscardWarningGeneration1 =
-            "Generation 1 of this pause point had already hit; this re-arm discarded its CapturedVariables and CapturedVariableHistory. Read results with pause-point-status before re-arming when you need them.";
+            "Generation 1 of this pause point had already hit; this re-arm discarded its CapturedVariables and history. Read results with pause-point-status before re-arming when you need them.";
 
         private const string FixtureClosingBraceMethodDisplayName =
             "System.Int32 io.github.hatayama.UnityCliLoop.Tests.PausePointToolsFixtures.EnableBySourceLocationFixture::Add(System.Int32,System.Int32)";

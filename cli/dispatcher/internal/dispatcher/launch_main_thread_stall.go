@@ -1,0 +1,221 @@
+package dispatcher
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/hatayama/unity-cli-loop/common/clicontract"
+	"github.com/hatayama/unity-cli-loop/common/project"
+	"github.com/hatayama/unity-cli-loop/common/unityipc"
+	"github.com/hatayama/unity-cli-loop/common/unityprocess"
+)
+
+const (
+	// launchStallWatchInterval is how often the launch wait asks the Editor how long its main thread
+	// has been still.
+	launchStallWatchInterval = 5 * time.Second
+	// launchStallNoticeSeconds is how long the main thread must be still before the wait says so. Why
+	// not the five seconds status uses: compiling and importing at startup routinely hold the main
+	// thread for longer, and a notice on every launch would teach readers to ignore it.
+	launchStallNoticeSeconds = 30.0
+	// launchLogSilenceNoticeSeconds is how long the Editor log must stay silent, while the server cannot be
+	// asked yet, before the wait says so. Why longer than the main thread notice: the log is quiet for
+	// stretches of a normal start too, such as a long single import.
+	launchLogSilenceNoticeSeconds = 60.0
+	launchStallReadTimeout        = 2 * time.Second
+	editorStatusCommandName       = "get-editor-status"
+)
+
+// mainThreadStallReader returns how many seconds the Editor's main thread has been still, and false
+// when the Editor could not be asked.
+type mainThreadStallReader func(ctx context.Context, projectRoot string) (float64, bool)
+
+// editorLogReader returns what the Editor log shows now, and false when there is no log to read.
+type editorLogReader func() (unityprocess.EditorLogActivity, bool)
+
+// launchStallReading is the last thing the watch saw. editorLogKnown is true only when the Editor could
+// not be asked at that look, so the log was the only sign left.
+type launchStallReading struct {
+	mainThreadStallSeconds float64
+	editorLog              unityprocess.EditorLogActivity
+	editorLogKnown         bool
+}
+
+// launchWatchedEditor is the Editor a launch wait watches.
+type launchWatchedEditor struct {
+	pid int
+	// logFile is the --log-file launch passed, empty for the default log.
+	logFile string
+	// startedHere is whether this launch started the Editor, so the default log is that Editor's even
+	// before it names its project in it.
+	startedHere bool
+}
+
+// startLaunchStallWatch looks at the Editor every interval and shows notice while it seems stuck: its
+// main thread still past launchStallNoticeSeconds, or, while its server cannot be asked yet, its log
+// silent past launchLogSilenceNoticeSeconds. The returned stop ends the watch and returns the last look.
+func startLaunchStallWatch(
+	ctx context.Context,
+	projectRoot string,
+	readStall mainThreadStallReader,
+	readLog editorLogReader,
+	interval time.Duration,
+	notice func(string),
+) func() launchStallReading {
+	watchContext, cancel := context.WithCancel(ctx)
+	var mutex sync.Mutex
+	last := launchStallReading{}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-watchContext.Done():
+				return
+			case <-ticker.C:
+			}
+			reading, message := lookAtLaunchingEditor(watchContext, projectRoot, readStall, readLog)
+			mutex.Lock()
+			last = reading
+			mutex.Unlock()
+			if message != "" {
+				notice(message)
+			}
+		}
+	}()
+	return func() launchStallReading {
+		cancel()
+		<-done
+		mutex.Lock()
+		defer mutex.Unlock()
+		return last
+	}
+}
+
+// lookAtLaunchingEditor takes one look and returns what it saw and the notice to show, if any.
+func lookAtLaunchingEditor(
+	ctx context.Context, projectRoot string, readStall mainThreadStallReader, readLog editorLogReader,
+) (launchStallReading, string) {
+	if stall, ok := readStall(ctx, projectRoot); ok {
+		reading := launchStallReading{mainThreadStallSeconds: stall}
+		if stall >= launchStallNoticeSeconds {
+			return reading, launchStallNotice(stall)
+		}
+		return reading, ""
+	}
+	activity, ok := readLog()
+	if !ok {
+		return launchStallReading{}, ""
+	}
+	reading := launchStallReading{editorLog: activity, editorLogKnown: true}
+	if activity.SecondsSinceWrite >= launchLogSilenceNoticeSeconds {
+		return reading, launchLogSilenceNotice(activity)
+	}
+	return reading, ""
+}
+
+func launchStallNotice(stallSeconds float64) string {
+	return fmt.Sprintf("Unity's main thread has not run for %ds. A dialog, a long import, or startup code in the "+
+		"project or a package is holding it; tloop launch keeps waiting until its %d-minute timeout. "+
+		"Run tloop status in another shell for details.",
+		int(stallSeconds), int(launchReadinessTimeout.Minutes()))
+}
+
+func launchLogSilenceNotice(activity unityprocess.EditorLogActivity) string {
+	return fmt.Sprintf("The tloop server is not up yet, and Unity has not written to its Editor log for %ds "+
+		"(last line: %q). Unity may be waiting before it loads C#, for example on a package registry it cannot "+
+		"reach; tloop launch keeps waiting until its %d-minute timeout.",
+		int(activity.SecondsSinceWrite), activity.LastLine, int(launchReadinessTimeout.Minutes()))
+}
+
+// waitForLaunchReadinessWatchingStall is waitForLaunchReadinessWithDeps that also watches editor while it
+// waits: it shows notice while editor seems stuck, and a startup timeout carries the last look.
+func waitForLaunchReadinessWatchingStall(
+	ctx context.Context,
+	projectRoot string,
+	restart bool,
+	batch bool,
+	editor launchWatchedEditor,
+	notice func(string),
+	deps launchDeps,
+) (launchReadiness, error) {
+	readLog := func() (unityprocess.EditorLogActivity, bool) {
+		return unityprocess.ReadEditorLogActivity(projectRoot, launchEditorLogPath(projectRoot, editor), deps.now())
+	}
+	stop := startLaunchStallWatch(ctx, projectRoot, deps.readMainThreadStall, readLog, deps.launchStallWatchInterval, notice)
+	readiness, err := waitForLaunchReadinessWithDeps(ctx, projectRoot, restart, batch, deps)
+	last := stop()
+	var startupErr launchStartupTimeoutError
+	if errors.As(err, &startupErr) {
+		startupErr.lastLook = last
+		startupErr.unityPid = editor.pid
+		return readiness, startupErr
+	}
+	return readiness, err
+}
+
+// launchEditorLogPath returns the log editor writes to, or an empty string when tloop cannot tell.
+func launchEditorLogPath(projectRoot string, editor launchWatchedEditor) string {
+	if editor.logFile != "" {
+		return editor.logFile
+	}
+	if path := unityprocess.EditorLogPathFor(projectRoot); path != "" {
+		return path
+	}
+	if editor.startedHere {
+		return unityprocess.DefaultEditorLogPath()
+	}
+	return ""
+}
+
+// readEditorMainThreadStall asks the Editor's get-editor-status, which it answers off the main thread,
+// how long the main thread has been still.
+func readEditorMainThreadStall(ctx context.Context, projectRoot string) (float64, bool) {
+	connection, err := project.ResolveConnection(projectRoot, projectRoot)
+	if err != nil {
+		return 0, false
+	}
+	readContext, cancel := context.WithTimeout(ctx, launchStallReadTimeout)
+	defer cancel()
+	raw, err := unityipc.NewClient(connection, clicontract.ProjectRunnerVersion()).Send(
+		readContext, editorStatusCommandName, map[string]any{})
+	if err != nil {
+		return 0, false
+	}
+	var response struct {
+		SecondsSinceLastMainThreadTick *float64 `json:"SecondsSinceLastMainThreadTick"`
+	}
+	if err := json.Unmarshal(raw, &response); err != nil || response.SecondsSinceLastMainThreadTick == nil {
+		return 0, false
+	}
+	return *response.SecondsSinceLastMainThreadTick, true
+}
+
+// readEditorCompileErrorCount asks the Editor's get-editor-status how many C# compile errors it has. An older
+// package without the field, or an Editor that does not answer, reads as 0.
+func readEditorCompileErrorCount(ctx context.Context, projectRoot string) int {
+	connection, err := project.ResolveConnection(projectRoot, projectRoot)
+	if err != nil {
+		return 0
+	}
+	readContext, cancel := context.WithTimeout(ctx, launchStallReadTimeout)
+	defer cancel()
+	raw, err := unityipc.NewClient(connection, clicontract.ProjectRunnerVersion()).Send(
+		readContext, editorStatusCommandName, map[string]any{})
+	if err != nil {
+		return 0
+	}
+	var response struct {
+		CompileErrorCount int `json:"CompileErrorCount"`
+	}
+	if json.Unmarshal(raw, &response) != nil || response.CompileErrorCount < 0 {
+		return 0
+	}
+	return response.CompileErrorCount
+}

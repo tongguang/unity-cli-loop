@@ -8,6 +8,7 @@ const (
 	RecordVideoCommandName       = "record-video"
 	RecordVideoSecondsFlagName   = "seconds"
 	RecordVideoTriggerFlagName   = "trigger"
+	RecordVideoLeadFlagName      = "lead-seconds"
 	RecordVideoVideoFlagName     = "video"
 	RecordVideoFrameAtFlagName   = "frame-at"
 	RecordVideoSheetFromFlagName = "sheet-from"
@@ -35,6 +36,12 @@ func RecordVideoCLIOnlyOptions() []PausePointCLIOnlyOption {
 				"Implies --seconds 3 when --seconds is absent.",
 		},
 		{
+			FlagName: RecordVideoLeadFlagName,
+			Type:     "number",
+			Description: "One-shot: seconds to record before running --trigger, so the frames before the change are in the " +
+				"video. 0-5, default 0.2. Only with --trigger.",
+		},
+		{
 			FlagName: RecordVideoVideoFlagName,
 			Type:     "string",
 			Description: "Extraction: the recorded video to cut frames from (the OutputPath of a stop or one-shot response). " +
@@ -58,15 +65,13 @@ func RecordVideoCLIOnlyOptions() []PausePointCLIOnlyOption {
 	}
 }
 
-func appendRecordVideoCLIOnlyOptionHelpEntries(
+// appendToolCLIOnlyOptionHelpEntries adds the CLI-only flags of record-video and screenshot, which their
+// Unity-side schemas never describe.
+func appendToolCLIOnlyOptionHelpEntries(
 	toolName string,
 	entries []OptionHelpEntry,
 ) []OptionHelpEntry {
-	if toolName != RecordVideoCommandName {
-		return entries
-	}
-
-	for _, entry := range PausePointCLIOnlyHelpEntries(RecordVideoCLIOnlyOptions()) {
+	for _, entry := range PausePointCLIOnlyHelpEntries(ToolCLIOnlyOptions(toolName)) {
 		if hasOptionHelpEntry(entries, entry.Name) {
 			continue
 		}

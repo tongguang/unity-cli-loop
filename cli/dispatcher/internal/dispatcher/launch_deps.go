@@ -14,7 +14,13 @@ import (
 type launchDeps struct {
 	now                     func() time.Time
 	findRunningUnityProcess func(context.Context, string) (*unityprocess.UnityProcess, error)
-	// Quit must not report success while an unidentified Editor may still own this project.
+	// isProcessAlive reports whether a process id names a process that has not exited, whatever the scan can read
+	// of it.
+	isProcessAlive func(int) bool
+	// findForkedEditorCopies returns the copies the project's Editor forked that never became another program.
+	findForkedEditorCopies func(context.Context, string) ([]int, error)
+	// findRunningUnityProcessDefinitively is the lookup for quit, which must not read "no Editor" while an
+	// Editor whose command line does not name its project may be this project's.
 	findRunningUnityProcessDefinitively func(context.Context, string) (*unityprocess.UnityProcess, error)
 	focusUnityProcess                   func(context.Context, int) error
 	killUnityProcess                    func(int) error
@@ -23,6 +29,11 @@ type launchDeps struct {
 	waitForUnityProcessExit             func(context.Context, string, int, time.Duration, time.Duration) error
 	waitForUnityStartupMarker           func(context.Context, string, time.Duration, time.Duration) error
 	waitForToolReadiness                func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule) error
+	// readMainThreadStall asks the Editor how long its main thread has been still while launch waits.
+	readMainThreadStall mainThreadStallReader
+	// readCompileErrorCount asks the ready Editor how many C# compile errors it has; 0 when it cannot say.
+	readCompileErrorCount    func(context.Context, string) int
+	launchStallWatchInterval time.Duration
 	// lookForDialogs reads the modal dialogs of the Editor that lookupProcess finds, through the
 	// operating system.
 	lookForDialogs func(context.Context, string, unitydialog.ProcessLookup) ([]unitydialog.Dialog, error)
@@ -45,6 +56,8 @@ func defaultLaunchDeps() launchDeps {
 	return launchDeps{
 		now:                                 time.Now,
 		findRunningUnityProcess:             unityprocess.FindRunningUnityProcess,
+		isProcessAlive:                      isProcessAlive,
+		findForkedEditorCopies:              unityprocess.FindForkedEditorCopies,
 		findRunningUnityProcessDefinitively: unityprocess.FindRunningUnityProcessDefinitively,
 		focusUnityProcess:                   unityprocess.FocusUnityProcess,
 		killUnityProcess:                    killUnityProcess,
@@ -52,16 +65,18 @@ func defaultLaunchDeps() launchDeps {
 		resolveUnityExecutablePath:          resolveUnityExecutablePath,
 		waitForUnityProcessExit:             waitForUnityProcessExit,
 		waitForUnityStartupMarker:           waitForUnityStartupMarkerOrTimeout,
-
-		lookForDialogs:          lookForLaunchDialogs,
-		answerDialog:            answerLaunchDialog,
-		canPressDialogs:         unitydialog.NewInspector(runtime.GOOS, nil).CanPress(),
-		waitForToolReadiness:    clicore.WaitForToolReadinessWithTimeout,
-		probeProjectIpcFallback: clicore.ProbeToolReadinessSequence,
-		removePath:              os.RemoveAll,
-		statPath:                os.Stat,
-		isUnityLockfileHeld:     isUnityLockfileHeld,
-		sleep:                   time.Sleep,
+		lookForDialogs:                      lookForLaunchDialogs,
+		answerDialog:                        answerLaunchDialog,
+		canPressDialogs:                     unitydialog.NewInspector(runtime.GOOS, nil).CanPress(),
+		waitForToolReadiness:                clicore.WaitForToolReadinessWithTimeout,
+		readMainThreadStall:                 readEditorMainThreadStall,
+		readCompileErrorCount:               readEditorCompileErrorCount,
+		launchStallWatchInterval:            launchStallWatchInterval,
+		probeProjectIpcFallback:             clicore.ProbeToolReadinessSequence,
+		removePath:                          os.RemoveAll,
+		statPath:                            os.Stat,
+		isUnityLockfileHeld:                 isUnityLockfileHeld,
+		sleep:                               time.Sleep,
 		lacksXDisplay: func() bool {
 			return launchLacksXDisplay(runtime.GOOS, os.Getenv("DISPLAY"))
 		},

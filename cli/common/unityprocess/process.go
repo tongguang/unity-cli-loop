@@ -32,9 +32,15 @@ type UnityProcess struct {
 	Batch bool
 	// NoGraphics tells launch that a reused Editor cannot render.
 	NoGraphics bool
+	// LogFile is the Editor log path its command line names with -logFile, empty when it names none or
+	// writes the log to stdout.
+	LogFile string
 	// projectPath is empty for an Editor whose command line does not name its project, and for a Tuanjie
 	// process whose command line could not be read.
 	projectPath string
+	// isForkedCopy is true for a copy an Editor forked that has not become another program. It carries the
+	// Editor's command line without being one.
+	isForkedCopy bool
 }
 
 // ErrUnidentifiedUnityEditor reports that no Editor is listed for the project while an Editor whose
@@ -125,7 +131,7 @@ func isSameDirectory(first string, second string) bool {
 	return os.SameFile(firstInfo, secondInfo)
 }
 
-func listUnityProcesses(ctx context.Context) ([]UnityProcess, error) {
+func listUnityProcessesAndForkedCopies(ctx context.Context) ([]UnityProcess, error) {
 	switch runtime.GOOS {
 	case "darwin":
 		return listUnityProcessesMac(ctx)
@@ -209,7 +215,7 @@ func matchMacUnityProcess(pid int, args []string) (UnityProcess, bool) {
 	if len(args) == 0 || !macUnityExecutablePattern.MatchString(args[0]) || hasNonEditorArg(args) {
 		return UnityProcess{}, false
 	}
-	return UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), Batch: hasBatchModeArg(args), NoGraphics: hasArgEqualFold(args, "-nographics")}, true
+	return UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), LogFile: logFileFromArgs(args), Batch: hasBatchModeArg(args), NoGraphics: hasArgEqualFold(args, "-nographics")}, true
 }
 
 // parseMacProcArgs2 decodes the kern.procargs2 sysctl buffer layout: a leading int32
@@ -275,7 +281,7 @@ func matchLinuxUnityProcess(pid int, args []string) (UnityProcess, bool) {
 	if hasNonEditorArg(args) {
 		return UnityProcess{}, false
 	}
-	return UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), Batch: hasBatchModeArg(args), NoGraphics: hasArgEqualFold(args, "-nographics")}, true
+	return UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), LogFile: logFileFromArgs(args), Batch: hasBatchModeArg(args), NoGraphics: hasArgEqualFold(args, "-nographics")}, true
 }
 
 // hasNonEditorArg reports whether argv marks an asset import worker, or a batchmode run that tloop launch
@@ -347,6 +353,28 @@ func projectPathFromArgs(args []string) string {
 	return ""
 }
 
+// logFileFromArgs returns the value of Unity's -logFile flag in either form, case-insensitively, or an
+// empty string when there is none or it is "-" (stdout), since then no file holds the log.
+func logFileFromArgs(args []string) string {
+	const flag = "-logfile"
+	value := ""
+	for index, arg := range args {
+		lowerArg := strings.ToLower(arg)
+		if lowerArg == flag && index+1 < len(args) {
+			value = args[index+1]
+			break
+		}
+		if strings.HasPrefix(lowerArg, flag+"=") {
+			value = arg[len(flag+"="):]
+			break
+		}
+	}
+	if value == "-" {
+		return ""
+	}
+	return value
+}
+
 func parseWindowsUnityProcesses(output string) []UnityProcess {
 	processes := []UnityProcess{}
 	for _, line := range strings.Split(output, "\n") {
@@ -383,7 +411,7 @@ func parseWindowsUnityProcesses(output string) []UnityProcess {
 		if hasNonEditorArg(args) || !windowsUnityExecutablePattern.MatchString(command) {
 			continue
 		}
-		processes = append(processes, UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), Batch: hasBatchModeArg(args), NoGraphics: hasArgEqualFold(args, "-nographics")})
+		processes = append(processes, UnityProcess{Pid: pid, projectPath: projectPathFromArgs(args), LogFile: logFileFromArgs(args), Batch: hasBatchModeArg(args), NoGraphics: hasArgEqualFold(args, "-nographics")})
 	}
 	return processes
 }

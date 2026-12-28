@@ -230,6 +230,28 @@ the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
 
+The import through `4500f4a54` adds screenshot triggers, delays, file names
+and frame timing, recording before a trigger, and padding for odd video
+dimensions. `game-view-mode --to None` closes the view. A batch Editor keeps
+the requested size when the first camera appears and rests between idle
+updates. Launch and status report compile errors and stalled startup.
+Pause points can filter by object name and return counts or a history file.
+Consecutive identical logs share one entry with a count, and repeated stack
+traces refer to the first copy. The original three-argument `LogEntry`
+constructor still creates one occurrence.
+
+On Windows with Tuanjie 1.9.1 in batch mode, compilation reported zero
+errors and warnings. All 420 scoped EditMode tests passed with Debug code
+optimization, and all 83 scoped PlayMode tests passed. A triggered screenshot
+captured the expected green frame at 853x481. With a 0.45 s lead, the video
+showed green before the trigger and blue afterwards. FFmpeg decoded all
+46 H.264 frames at 854x482 with no skipped captures. Closing the Game view
+restored 853x481 and resetting restored 640x480. Five log messages became
+two entries with counts of two and three and one shared stack trace.
+A trace filtered by `this.name` counted three of four calls, skipped the
+other object and saved only the three matching hits in its history file.
+GUI, macOS and Linux Editors were not exercised live.
+
 The import through `2ef564b40` adds Play Mode audio (#3828) and per-frame
 values (#3838) to `record-video`. It fixes canceled key releases (#3825),
 drag-only click feedback and offscreen annotations (#3826), and a batch

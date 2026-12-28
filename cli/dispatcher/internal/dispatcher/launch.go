@@ -116,17 +116,25 @@ func runLaunchWithDeps(ctx context.Context, options launchOptions, startPath str
 		}
 	}
 
+	var previousPid *int
 	var previousStop launchStopMethod
 	if runningProcess != nil {
 		stopMethod, handled, code := handleExistingLaunchProcess(ctx, options, projectRoot, runningProcess, stdout, stderr, deps)
 		if handled {
 			return code
 		}
+		previousPid = &runningProcess.Pid
 		previousStop = stopMethod
 	}
 
+	// From here on no Editor of this project runs, so a copy one forked is a leftover.
+	if err := stopForkedEditorCopies(ctx, projectRoot, deps); err != nil {
+		clierrors.WriteClassifiedError(stderr, err, clierrors.ErrorContext{ProjectRoot: projectRoot, Command: clicore.LaunchCommandName})
+		return 1
+	}
+
 	if options.quit {
-		return writeLaunchQuitResponse(stdout, stderr, projectRoot, nil, "")
+		return writeLaunchQuitResponse(stdout, stderr, projectRoot, previousPid, previousStop)
 	}
 
 	return startUnityAndWaitForReadiness(ctx, options, projectRoot, runningProcess, previousStop, stdout, stderr, deps)
@@ -226,9 +234,6 @@ func handleExistingLaunchProcess(
 		clierrors.WriteClassifiedError(stderr, err, clierrors.ErrorContext{ProjectRoot: projectRoot, Command: clicore.LaunchCommandName})
 		return "", true, 1
 	}
-	if options.quit {
-		return stopMethod, true, writeLaunchQuitResponse(stdout, stderr, projectRoot, &runningProcess.Pid, stopMethod)
-	}
 	return stopMethod, false, 0
 }
 
@@ -263,7 +268,8 @@ func waitForExistingLaunchReadiness(
 	spinner := ui.NewLaunchSpinner(stdout, stderr)
 	defer spinner.Stop()
 	writeLaunchReadinessWait(stdout, spinner)
-	readiness, err := waitForLaunchReadinessWithDeps(ctx, projectRoot, false, runningProcess.Batch, deps)
+	readiness, err := waitForLaunchReadinessWatchingStall(ctx, projectRoot, false, runningProcess.Batch,
+		launchWatchedEditor{pid: runningProcess.Pid, logFile: runningProcess.LogFile}, spinner.Notice, deps)
 	if err != nil {
 		clierrors.WriteClassifiedError(stderr, err, clierrors.ErrorContext{ProjectRoot: projectRoot, Command: clicore.LaunchCommandName})
 		return 1
@@ -342,7 +348,8 @@ func startUnityAndWaitForReadiness(
 		logLaunchFreshFocusWithDeps(ctx, projectRoot, currentPid, deps)
 	}
 	writeLaunchReadinessWait(stdout, spinner)
-	readiness, err := waitForLaunchReadinessWithDeps(ctx, projectRoot, options.restart, options.batch, deps)
+	readiness, err := waitForLaunchReadinessWatchingStall(ctx, projectRoot, options.restart, options.batch,
+		launchWatchedEditor{pid: currentPid, logFile: options.logFile, startedHere: true}, spinner.Notice, deps)
 	if err != nil {
 		clierrors.WriteClassifiedError(stderr, err, clierrors.ErrorContext{ProjectRoot: projectRoot, Command: clicore.LaunchCommandName})
 		return 1
@@ -431,7 +438,9 @@ func waitForUnityProcessExitWithDeps(ctx context.Context, projectRoot string, pi
 			}
 			return err
 		}
-		if runningProcess == nil || runningProcess.Pid != pid {
+		// Why the pid check too: on macOS the scan skips a process whose arguments it cannot read, which an
+		// exiting Editor turns into before it is gone, and a launch right after would then meet the old Editor.
+		if (runningProcess == nil || runningProcess.Pid != pid) && !deps.isProcessAlive(pid) {
 			return nil
 		}
 

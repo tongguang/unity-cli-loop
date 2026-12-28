@@ -47,8 +47,9 @@ type statusCommandDeps struct {
 	goos         string
 	probeTimeout time.Duration
 	// How long to wait before asking again when the first answer reads as a blocked main thread.
-	reprobeDelay          time.Duration
-	isUnityProcessRunning func(ctx context.Context, projectRoot string) (bool, error)
+	reprobeDelay time.Duration
+	// findUnityProcess returns this project's running Editor, nil when none runs.
+	findUnityProcess func(ctx context.Context, projectRoot string) (*unityprocess.UnityProcess, error)
 	// Looks for modal dialogs in Unity's windows. editorProcessID is the process ID the Editor
 	// reported, or zero when it did not, in which case the look finds the process itself.
 	inspectDialogs func(ctx context.Context, projectRoot string, editorProcessID int) ([]statusDialog, error)
@@ -62,6 +63,9 @@ type statusCommandDeps struct {
 	// How long the main thread must be still while a command runs before status looks at Unity's
 	// windows for a dialog behind it.
 	busyDialogLookStallSeconds float64
+	// readEditorLogActivity reads the project's Editor log while its server refuses connections; nil reads
+	// nothing.
+	readEditorLogActivity func(projectRoot string, process unityprocess.UnityProcess) (unityprocess.EditorLogActivity, bool)
 }
 
 func defaultStatusCommandDeps() statusCommandDeps {
@@ -70,14 +74,14 @@ func defaultStatusCommandDeps() statusCommandDeps {
 		goos:         runtime.GOOS,
 		probeTimeout: 5 * time.Second,
 		reprobeDelay: 1 * time.Second,
-		isUnityProcessRunning: func(ctx context.Context, projectRoot string) (bool, error) {
-			process, err := unityProcessLookup(ctx, projectRoot)
-			return process != nil, err
+		findUnityProcess: func(ctx context.Context, projectRoot string) (*unityprocess.UnityProcess, error) {
+			return unityProcessLookup(ctx, projectRoot)
 		},
 		inspectDialogs:             inspector.InspectEditor,
 		dialogCheckNextAction:      dialogCheckFailedNextActionFor(runtime.GOOS),
 		canAnswerDialogs:           inspector.CanPress(),
 		busyDialogLookStallSeconds: editorStatusMainThreadStallThresholdSeconds,
+		readEditorLogActivity:      readRunningEditorLogActivity,
 	}
 }
 
@@ -95,6 +99,8 @@ type editorStatusResponse struct {
 	IsCompileHeldUntilPlayModeEnds bool    `json:"IsCompileHeldUntilPlayModeEnds"`
 	IsUpdating                     bool    `json:"IsUpdating"`
 	SecondsSinceLastMainThreadTick float64 `json:"SecondsSinceLastMainThreadTick"`
+	// A package that predates the field leaves it zero.
+	CompileErrorCount int `json:"CompileErrorCount"`
 	// Only Unity 6000.7 and later report dialogs; a package that predates the field leaves it nil.
 	OpenDialogs []statusDialog `json:"OpenDialogs"`
 	// The Editor's own process ID; a package that predates the field leaves it zero.
@@ -116,9 +122,12 @@ type statusReport struct {
 	IsCompiling                    *bool          `json:"IsCompiling,omitempty"`
 	IsCompileHeldUntilPlayModeEnds *bool          `json:"IsCompileHeldUntilPlayModeEnds,omitempty"`
 	IsUpdating                     *bool          `json:"IsUpdating,omitempty"`
+	CompileErrorCount              *int           `json:"CompileErrorCount,omitempty"`
 	SecondsSinceLastMainThreadTick *float64       `json:"SecondsSinceLastMainThreadTick,omitempty"`
 	Dialogs                        []statusDialog `json:"Dialogs,omitempty"`
 	DialogCheckError               string         `json:"DialogCheckError,omitempty"`
+	EditorLogSilentSeconds         *int           `json:"EditorLogSilentSeconds,omitempty"`
+	EditorLogLastLine              string         `json:"EditorLogLastLine,omitempty"`
 	NextActions                    []string       `json:"NextActions"`
 }
 
@@ -315,7 +324,8 @@ func reportFromUnreachableServer(
 	deps statusCommandDeps,
 ) statusReport {
 	var report statusReport
-	running, lookupErr := deps.isUnityProcessRunning(ctx, projectRoot)
+	process, lookupErr := deps.findUnityProcess(ctx, projectRoot)
+	running := process != nil
 	switch {
 	case errors.Is(lookupErr, unityprocess.ErrUnidentifiedUnityEditor):
 		report = newStatusReport(statusStateUnreachable,
@@ -331,6 +341,7 @@ func reportFromUnreachableServer(
 				"Unity is starting, reloading scripts, or was started in Safe Mode because of compile errors "+
 				"(tloop cannot run in Safe Mode).")
 		report.UnityProcessRunning = &running
+		report = withEditorLogSilence(report, projectRoot, *process, deps)
 		report = withDialogInspectionBeforeServer(ctx, projectRoot, report, deps)
 	default:
 		report = notRunningStatusReport(projectRoot, probeErr)
@@ -370,11 +381,14 @@ func reportFromEditorResponse(response editorStatusResponse) statusReport {
 	report := newStatusReport(state, editorStateMessage(state, response))
 	addEditorStateFields(&report, response)
 	applyHeldCompileGuidance(&report, state, response)
+	applyCompileErrorGuidance(&report, response)
 	if state == statusStateBusy {
-		report.RunningToolName = response.RunningToolName
-		report.RunningToolElapsedSeconds = response.RunningToolElapsedSeconds
-		report.RunningToolPhase = response.RunningToolPhase
+		addRunningToolFields(&report, response)
 		report.NextActions = append(report.NextActions, busyCancelNextActions(response)...)
+	}
+	if state == statusStateMainThreadBlocked && response.IsBusy {
+		addRunningToolFields(&report, response)
+		report.NextActions = append(report.NextActions, busyCommandRejectedNextAction)
 	}
 	return report
 }
@@ -390,6 +404,17 @@ func busyCancelNextActions(response editorStatusResponse) []string {
 	return []string{"If it does not finish, run `tloop cancel` to stop it."}
 }
 
+// applyCompileErrorGuidance reports the C# compile errors the Editor has, which leave it ready but running the
+// code from before the broken edit.
+func applyCompileErrorGuidance(report *statusReport, response editorStatusResponse) {
+	if !response.HasEditorState || response.CompileErrorCount <= 0 {
+		return
+	}
+	count := response.CompileErrorCount
+	report.CompileErrorCount = &count
+	report.NextActions = append(report.NextActions, clicore.CompileErrorsNote(count))
+}
+
 // addEditorStateFields copies the Editor's readings that every answered state prints.
 func addEditorStateFields(report *statusReport, response editorStatusResponse) {
 	report.SecondsSinceLastMainThreadTick = &response.SecondsSinceLastMainThreadTick
@@ -398,103 +423,5 @@ func addEditorStateFields(report *statusReport, response editorStatusResponse) {
 		report.IsPaused = &response.IsPaused
 		report.IsCompiling = &response.IsCompiling
 		report.IsUpdating = &response.IsUpdating
-	}
-}
-
-// classifyEditorState picks the state of an Editor that answered. The order is the contract: a
-// dialog the Editor reports comes first because it is what holds the main thread, even under a
-// running command; a running command explains a busy main thread; and the compile values are
-// refreshed by the main thread, so they are stale while it is blocked.
-func classifyEditorState(response editorStatusResponse) string {
-	if len(response.OpenDialogs) > 0 {
-		return statusStateBlockedByDialog
-	}
-	if response.IsBusy {
-		return statusStateBusy
-	}
-	if !response.HasEditorState {
-		return statusStateStarting
-	}
-	if response.SecondsSinceLastMainThreadTick >= editorStatusMainThreadStallThresholdSeconds {
-		return statusStateMainThreadBlocked
-	}
-	if response.IsCompiling {
-		return statusStateCompiling
-	}
-	if response.IsUpdating {
-		return statusStateImportingAssets
-	}
-	return statusStateReady
-}
-
-func editorStateMessage(state string, response editorStatusResponse) string {
-	switch state {
-	case statusStateBusy:
-		return fmt.Sprintf("tloop %s has been running for %ds (%s).",
-			response.RunningToolName, *response.RunningToolElapsedSeconds, response.RunningToolPhase)
-	case statusStateStarting:
-		return "The tloop server answered, but Unity has not reported its Editor state yet."
-	case statusStateMainThreadBlocked:
-		return fmt.Sprintf(
-			"Unity's main thread has not run for %.1fs; a dialog, a long import, or running code is blocking it.",
-			response.SecondsSinceLastMainThreadTick)
-	case statusStateCompiling:
-		return "Unity is compiling scripts; a domain reload follows."
-	case statusStateImportingAssets:
-		return "Unity is importing assets."
-	default:
-		return "Unity is idle and can take a command now."
-	}
-}
-
-func newStatusReport(state string, message string) statusReport {
-	return statusReport{
-		State:       state,
-		Ready:       state == statusStateReady,
-		Message:     message,
-		NextActions: statusNextActions(state),
-	}
-}
-
-// statusNextActions returns an empty, non-nil list for Ready so the output prints [] there.
-func statusNextActions(state string) []string {
-	const runAgainShortly = "Run tloop status again in a few seconds."
-	switch state {
-	case statusStateBlockedByDialog:
-		// Why the guidance for a dialog tloop cannot press: a report that skipped
-		// withDialogAnswerGuidance must not send the reader to a press that cannot work.
-		return clicore.DialogAnswerNextActions(nil, false, dialogClosedNextAction)
-	case statusStateBusy:
-		return []string{
-			"Wait for the running command to finish, then run tloop status again.",
-			"Another command sent now is rejected as busy.",
-		}
-	case statusStateStarting, statusStateCompiling, statusStateImportingAssets:
-		return []string{runAgainShortly}
-	case statusStateMainThreadBlocked:
-		return []string{
-			"Look at the Unity Editor for a modal dialog.",
-			runAgainShortly,
-			"If it stays blocked for minutes, restart the Editor with tloop launch -r.",
-		}
-	case statusStateNotResponding:
-		return []string{
-			"Run tloop status again.",
-			"If this repeats, look at the Unity Editor or restart it with tloop launch -r.",
-		}
-	case statusStateServerUnavailable:
-		return []string{
-			"Run tloop status again in 5-10 seconds.",
-			"If it stays ServerUnavailable, look at the Unity Editor: a Safe Mode window means the compile errors must be fixed first.",
-		}
-	case statusStateNotRunning:
-		return []string{"Start it with tloop launch."}
-	case statusStateUnreachable:
-		return []string{
-			"Run tloop status again.",
-			"Check whether the Unity Editor for this project is open.",
-		}
-	default:
-		return []string{}
 	}
 }

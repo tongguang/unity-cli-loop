@@ -281,6 +281,11 @@
             "description": "Output directory path for saving screenshots. When empty, uses default path (.tloop/outputs/Screenshots/). Accepts absolute paths.",
             "default": ""
           },
+          "OutputFileName": {
+            "type": "string",
+            "description": "PNG name without a folder; .png is added, several windows get _1, _2, and an existing file is overwritten. Empty: <Window>_<timestamp>.png.",
+            "default": ""
+          },
           "CaptureMode": {
             "type": "string",
             "description": "auto - rendering in PlayMode and window otherwise, window - capture EditorWindow including toolbar, rendering - capture game rendering only (PlayMode required), GameView - alias for rendering. Before passing raw rendering pixels to simulate-mouse-input (including --dry-run) or simulate-mouse-ui, divide them by ResolutionScale and add ImageToInputOffsetY to y.",
@@ -433,7 +438,7 @@
           },
           "HitWhen": {
             "type": "string",
-            "description": "Conditional capture expression (<name> <op> <literal>). Only matching hits are captured; requires File and Line"
+            "description": "Conditional capture expression: <name> <op> <literal>, or this.name == 'Player' for one of several objects that run the line. Only matching hits are captured; requires File and Line"
           },
           "MaxPreviewElements": {
             "type": "integer",
@@ -750,10 +755,11 @@
         "properties": {
           "To": {
             "type": "string",
-            "description": "Simulator switches the current Game view tab to the Device Simulator in place and rotates the device to match the Game view (landscape or portrait) when Player Settings allow that orientation; GameView switches back. Omit to report the current view without changing it.",
+            "description": "Simulator switches the current Game view tab to the Device Simulator in place and rotates the device to match the Game view (landscape or portrait) when Player Settings allow that orientation; GameView switches back; None closes the view, so a batch Editor renders at its windowless size again. Omit to report the current view without changing it.",
             "enum": [
               "GameView",
-              "Simulator"
+              "Simulator",
+              "None"
             ]
           },
           "Device": {
@@ -820,7 +826,7 @@
           },
           "FrameRate": {
             "type": "integer",
-            "description": "Output video fps. Valid range 1–60. Frames are paced by wall-clock time; when the Editor renders slower than this, the previous frame is repeated. Used by start only.",
+            "description": "Output video fps. Valid range 1–60. Slower rendering repeats the previous frame, so to count frames stay at or below the game's own frame rate. Used by start only.",
             "default": 30
           },
           "MaxDurationSeconds": {
@@ -849,7 +855,7 @@
           },
           "ResolutionScale": {
             "type": "number",
-            "description": "Resolution scale (0.1 to 1.0) applied to the Game View size before encoding. 0.5 cuts file size and encoding cost to about a quarter. Used by start only.",
+            "description": "Scale (0.1–1.0) applied to the Game View size before encoding; 0.5 cuts file size and cost to about a quarter. Used by start only.",
             "default": 1
           },
           "Quality": {

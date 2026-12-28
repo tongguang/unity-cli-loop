@@ -1,22 +1,42 @@
 using System;
+using System.ComponentModel;
+using Newtonsoft.Json;
 
 using io.github.hatayama.UnityCliLoop.ToolContracts;
 
 namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
 {
     /// <summary>
-    /// Individual log entry information
+    /// One log, or the same log several times in a row
     /// </summary>
     public class LogEntry
     {
         public string Type { get; set; }
         public string Message { get; set; }
+
+        /// <summary>
+        /// How many times in a row the log came. The answer leaves it out for a log that came once
+        /// </summary>
+        [DefaultValue(1)]
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public int Count { get; set; }
+
+        /// <summary>
+        /// Stack trace text, or the name of the entry that already shows the same one
+        /// </summary>
         public string StackTrace { get; set; }
 
+        [JsonConstructor]
         public LogEntry(string type, string message, string stackTrace)
+            : this(type, message, 1, stackTrace)
+        {
+        }
+
+        public LogEntry(string type, string message, int count, string stackTrace)
         {
             Type = type;
             Message = message;
+            Count = count;
             StackTrace = stackTrace;
         }
     }
@@ -33,7 +53,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         public int TotalCount { get; set; }
 
         /// <summary>
-        /// Number of logs displayed in this response
+        /// Number of logs this response covers, repeats included
         /// </summary>
         public int DisplayedCount { get; set; }
 
@@ -65,7 +85,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         /// <summary>
         /// Create a new GetLogsResponse
         /// </summary>
-        public GetLogsResponse(int totalCount, int displayedCount, string logType, int maxCount, 
+        public GetLogsResponse(int totalCount, int displayedCount, string logType, int maxCount,
                               string searchText, bool includeStackTrace, LogEntry[] logs)
         {
             TotalCount = totalCount;
@@ -77,4 +97,4 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             Logs = logs ?? Array.Empty<LogEntry>();
         }
     }
-} 
+}

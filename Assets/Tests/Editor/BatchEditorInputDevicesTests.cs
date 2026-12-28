@@ -14,8 +14,6 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
     /// </summary>
     public sealed class BatchEditorInputDevicesTests : InputTestFixture
     {
-        private static readonly string[] TloopBatchArguments = { "Tuanjie", "-batchmode", "-launchedByTloop" };
-
         /// <summary>
         /// Verifies a batch Editor without devices gets exactly one virtual keyboard and mouse, both current.
         /// </summary>
@@ -83,10 +81,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         [Test]
         public void ShouldProvisionAtStartupForTloopWindowsBatchEditor()
         {
-            Assert.That(
-                BatchEditorInputDevices.ShouldProvisionAtStartup(
-                    true, RuntimePlatform.WindowsEditor, TloopBatchArguments, false),
-                Is.True);
+            Assert.That(BatchEditorInputDevices.ShouldProvisionAtStartup(RuntimePlatform.WindowsEditor, true), Is.True);
         }
 
         /// <summary>
@@ -96,49 +91,16 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         [TestCase(RuntimePlatform.LinuxEditor)]
         public void ShouldProvisionAtStartupSkipsMacAndLinux(RuntimePlatform platform)
         {
-            Assert.That(
-                BatchEditorInputDevices.ShouldProvisionAtStartup(true, platform, TloopBatchArguments, false),
-                Is.False);
+            Assert.That(BatchEditorInputDevices.ShouldProvisionAtStartup(platform, true), Is.False);
         }
 
         /// <summary>
-        /// Verifies a Windows GUI Editor is left alone at startup.
+        /// Verifies a Windows Editor that is not a batch Editor tloop launched is left alone at startup.
         /// </summary>
         [Test]
-        public void ShouldProvisionAtStartupNeedsBatchMode()
+        public void ShouldProvisionAtStartupSkipsOtherEditors()
         {
-            Assert.That(
-                BatchEditorInputDevices.ShouldProvisionAtStartup(
-                    false, RuntimePlatform.WindowsEditor, TloopBatchArguments, false),
-                Is.False);
-        }
-
-        /// <summary>
-        /// Verifies a batch Editor without tloop's exact launch flag is left alone at startup.
-        /// </summary>
-        [TestCase("-nographics")]
-        [TestCase("-launchedByTloopX")]
-        [TestCase("-launchedByUloop")]
-        public void ShouldProvisionAtStartupNeedsLaunchFlag(string otherArgument)
-        {
-            string[] commandLineArgs = { "Tuanjie", "-batchmode", otherArgument };
-
-            Assert.That(
-                BatchEditorInputDevices.ShouldProvisionAtStartup(
-                    true, RuntimePlatform.WindowsEditor, commandLineArgs, false),
-                Is.False);
-        }
-
-        /// <summary>
-        /// Verifies an asset import worker, which inherits the launch arguments, gets no devices at startup.
-        /// </summary>
-        [Test]
-        public void ShouldProvisionAtStartupSkipsImportWorker()
-        {
-            Assert.That(
-                BatchEditorInputDevices.ShouldProvisionAtStartup(
-                    true, RuntimePlatform.WindowsEditor, TloopBatchArguments, true),
-                Is.False);
+            Assert.That(BatchEditorInputDevices.ShouldProvisionAtStartup(RuntimePlatform.WindowsEditor, false), Is.False);
         }
     }
 }

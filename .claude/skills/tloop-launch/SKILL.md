@@ -48,6 +48,7 @@ The final JSON payload includes:
 - `StopMethod`: how restart or quit stopped that process, omitted when there was none — `Quit` when Tuanjie exited on request, `ForceKill` when it had to be killed
 - `CurrentProcessId`: current Tuanjie process ID, when available
 - `SafeModePromptIgnored`: `true` when launch pressed Ignore on Tuanjie's "Enter Safe Mode?" prompt; omitted otherwise
+- `CompileErrorCount`: C# compile errors as of the last compile (`tloop compile` lists them); omitted when none
 - `OlderPackageProtocol`: `true` when the dispatcher speaks a newer IPC protocol than the project's package, so launch confirmed only that the Editor answers; omitted otherwise
 - `ProjectRoot`: resolved project root
 - `Message`: readiness summary
@@ -76,5 +77,6 @@ changes, so ask the user before running it.
 - Without `--log-file`, every Editor on the machine uses the same log: each start renames it to `Editor-prev.log` and deletes the older one. Starting one Editor moves another running Editor's log away from `Editor.log`, and the next start deletes it. When several Editors run at once, pass `--log-file` on every launch
 - `--log-file` only affects new Tuanjie processes; use it with `--restart` to replace an already-running Editor. A start overwrites that file and keeps no previous copy, so read it first after a crash. The step other commands print after an abnormal exit, which names this Editor's log, only looks at the shared log: it does not know this path, and can name an older log of the same project
 - The command waits until Tuanjie finishes startup and the CLI can connect before returning
+- For startup delays and timeouts, see [startup wait](references/startup-wait.md).
 - If a modal dialog holds Tuanjie while launch waits (such as a package prompt while a project opens), launch stops within a few seconds with `BLOCKED_BY_DIALOG` instead of waiting out its timeout; the Editor keeps running. Read `Details.Dialogs`, answer it as `NextActions` say, then run `tloop launch` again. macOS and Windows only
 - When Tuanjie offers Safe Mode because the project has compile errors, launch presses Ignore on that prompt itself (macOS and Windows), keeps waiting, and returns `SafeModePromptIgnored: true`; if launch still stops with `BLOCKED_BY_DIALOG` or `UNITY_STARTUP_TIMEOUT`, the error's `Details` carries it instead. The compile errors remain: run `tloop compile` to list them. Any other dialog still stops launch as above

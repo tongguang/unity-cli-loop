@@ -51,10 +51,15 @@ var cliOnlyParameterTableOptions = map[string]map[string]bool{
 	tooldocs.RecordVideoCommandName: {
 		tooldocs.RecordVideoSecondsFlagName:   true,
 		tooldocs.RecordVideoTriggerFlagName:   true,
+		tooldocs.RecordVideoLeadFlagName:      true,
 		tooldocs.RecordVideoVideoFlagName:     true,
 		tooldocs.RecordVideoFrameAtFlagName:   true,
 		tooldocs.RecordVideoSheetFromFlagName: true,
 		tooldocs.RecordVideoSheetToFlagName:   true,
+	},
+	tooldocs.ScreenshotCommandName: {
+		tooldocs.ScreenshotTriggerFlagName:      true,
+		tooldocs.ScreenshotDelaySecondsFlagName: true,
 	},
 }
 
