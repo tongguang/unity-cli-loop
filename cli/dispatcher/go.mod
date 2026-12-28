@@ -3,6 +3,7 @@ module github.com/hatayama/unity-cli-loop/dispatcher
 go 1.27.0
 
 require (
+	github.com/Microsoft/go-winio v0.6.4
 	github.com/hatayama/unity-cli-loop/common v0.0.0-00010101000000-000000000000
 	github.com/sigstore/sigstore-go v1.4.1
 	golang.org/x/sys v0.51.0
@@ -11,7 +12,6 @@ require (
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/Microsoft/go-winio v0.6.4 // indirect
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
