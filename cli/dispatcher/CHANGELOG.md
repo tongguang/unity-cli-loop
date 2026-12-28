@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.19.0](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.18.0...dispatcher-v3.19.0) (2026-12-28)
+
+- test: cover launch status probes and Tuanjie log selection (0e5e9120)
+- feat: merge upstream capture, pause point and batch diagnostics for Tuanjie (37be2097)
+
 ## [3.18.0](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.17.12...dispatcher-v3.18.0) (2026-12-22)
 
 - feat: merge upstream audio recording, value tracks and UI diagnostics for Tuanjie (7d858f8c)

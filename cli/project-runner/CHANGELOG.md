@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.17.0](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.16.0...tloop-project-runner-v3.17.0) (2026-12-28)
+
+- feat: merge upstream capture, pause point and batch diagnostics for Tuanjie (37be2097)
+
 ## [3.16.0](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.15.11...tloop-project-runner-v3.16.0) (2026-12-22)
 
 - feat: merge upstream audio recording, value tracks and UI diagnostics for Tuanjie (7d858f8c)
