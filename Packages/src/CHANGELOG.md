@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.30.0](https://github.com/tongguang/unity-cli-loop/compare/v3.29.0...v3.30.0) (2026-12-28)
+
+- feat: merge upstream capture, pause point and batch diagnostics for Tuanjie (37be2097)
+
 ## [3.29.0](https://github.com/tongguang/unity-cli-loop/compare/v3.28.14...v3.29.0) (2026-12-22)
 
 - feat: merge upstream audio recording, value tracks and UI diagnostics for Tuanjie (7d858f8c)
