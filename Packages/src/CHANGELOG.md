@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.31.0](https://github.com/tongguang/unity-cli-loop/compare/v3.30.0...v3.31.0) (2026-12-29)
+
+- feat: merge upstream profiling and Editor tooling for Tuanjie (207c172bb)
+
 ## [3.30.0](https://github.com/tongguang/unity-cli-loop/compare/v3.29.0...v3.30.0) (2026-12-28)
 
 - feat: merge upstream capture, pause point and batch diagnostics for Tuanjie (37be2097)
