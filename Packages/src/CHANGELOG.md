@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.31.1](https://github.com/tongguang/unity-cli-loop/compare/v3.31.0...v3.31.1) (2026-12-29)
+
+- fix: let Tuanjie compile with unchanged dependencies it never registered (c8d1e736e)
+
 ## [3.31.0](https://github.com/tongguang/unity-cli-loop/compare/v3.30.0...v3.31.0) (2026-12-29)
 
 - feat: merge upstream profiling and Editor tooling for Tuanjie (207c172bb)
