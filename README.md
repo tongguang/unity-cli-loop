@@ -94,6 +94,7 @@ tloop status
 ```sh
 tloop compile
 tloop get-logs --max-count 10
+tloop run-tests --list-only --filter-type category --filter-value Smoke
 tloop run-tests --filter-type class --filter-value YourTestClass
 tloop screenshot
 tloop execute-dynamic-code --code 'using UnityEngine; Debug.Log("Hello from tloop!");'
@@ -107,12 +108,15 @@ tloop execute-dynamic-code --code 'using UnityEngine; Debug.Log("Hello from tloo
 | 编译、离线编译检查 | `compile`、`compile-check` |
 | 测试和 Console | `run-tests`、`get-logs`、`clear-console` |
 | 热重载 | `hot-reload` |
+| 分析 Play Mode 帧耗时和内存分配 | `profile`、`profile --lines 类名.方法名`、`profile --compare` |
 | 场景和对象 | `get-hierarchy`、`find-game-objects` |
 | 执行任意 C# | `execute-dynamic-code` |
 | 窗口、截图、录屏 | `focus-window`、`screenshot`、`record-video` |
 | Game View 和设备模拟器 | `set-game-view-size`、`game-view-mode` |
 | PlayMode 和输入 | `control-play-mode`、`simulate-keyboard`、`simulate-mouse-input`、`simulate-mouse-ui` |
 | 源码暂停点和变量监视 | `enable-pause-point`、`await-pause-point`、`enable-watch`、`get-watch-values` |
+
+把上次返回的 `Next` 传给 `tloop get-logs --after`，就能只读新增日志。`get-hierarchy` 和 `find-game-objects` 支持 `--prefab-path`，无需打开 Prefab 就能查看内部对象。
 
 `tloop list` 列出当前工程可用的全部命令，`tloop <command> --help` 查看参数。输入模拟需要工程使用 Input System 包。`focus-window` 不支持 Linux 和批处理模式。
 
@@ -203,7 +207,7 @@ AI 工具在沙箱里执行命令时（例如开启了沙箱的 Claude Code）�
 
 ## 扩展与文档
 
-- [自定义工具](Packages/src/Documentation~/custom-tools.md)：用 C# 编写自己的 tloop 命令，并附上 skill。程序集和扩展 API 沿用上游的名称，方便迁移已有的自定义工具。
+- [自定义工具](Packages/src/Documentation~/custom-tools.md)：用一个 C# 静态方法编写自己的 tloop 命令，并附上 skill。程序集和扩展 API 沿用上游的名称，方便迁移已有的自定义工具。
 - [团结兼容性说明](docs/tuanjie-compatibility.md)：验证明细、Editor 查找规则，以及与 `uloop` 的隔离方式。
 - [Project runner pin](docs/project-runner-pin.md)：`tloop` 如何为工程选择 project runner 版本。
 - [插件发布流程](docs/unity-package-release.md)

@@ -28,7 +28,9 @@ type launchDeps struct {
 	resolveUnityExecutablePath          func(string) (string, error)
 	waitForUnityProcessExit             func(context.Context, string, int, time.Duration, time.Duration) error
 	waitForUnityStartupMarker           func(context.Context, string, time.Duration, time.Duration) error
-	waitForToolReadiness                func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule) error
+	// findAwaitedEditor is the lookup from which a readiness wait concludes that the Editor it waits for has exited.
+	findAwaitedEditor    clicore.EditorLookup
+	waitForToolReadiness func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule, clicore.EditorLookup) error
 	// readMainThreadStall asks the Editor how long its main thread has been still while launch waits.
 	readMainThreadStall mainThreadStallReader
 	// readCompileErrorCount asks the ready Editor how many C# compile errors it has; 0 when it cannot say.
@@ -42,6 +44,8 @@ type launchDeps struct {
 	answerDialog func(
 		ctx context.Context, projectRoot string, lookupProcess unitydialog.ProcessLookup, answer unitydialog.DialogAnswer,
 	) (unitydialog.AnswerResult, error)
+	// canFocusUnity is whether focusUnityProcess works on this operating system.
+	canFocusUnity bool
 	// canPressDialogs is whether tloop press-dialog-button works on this operating system.
 	canPressDialogs         bool
 	probeProjectIpcFallback func(context.Context, string) error
@@ -67,7 +71,9 @@ func defaultLaunchDeps() launchDeps {
 		waitForUnityStartupMarker:           waitForUnityStartupMarkerOrTimeout,
 		lookForDialogs:                      lookForLaunchDialogs,
 		answerDialog:                        answerLaunchDialog,
+		canFocusUnity:                       runtime.GOOS == "darwin" || runtime.GOOS == "windows",
 		canPressDialogs:                     unitydialog.NewInspector(runtime.GOOS, nil).CanPress(),
+		findAwaitedEditor:                   unityprocess.FindAnyRunningUnityProcessDefinitively,
 		waitForToolReadiness:                clicore.WaitForToolReadinessWithTimeout,
 		readMainThreadStall:                 readEditorMainThreadStall,
 		readCompileErrorCount:               readEditorCompileErrorCount,

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
+using System.Threading;
 using UnityEditor;
 using UnityEngine;
 
@@ -15,17 +16,28 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         private const string GetFilteringTextMethodName = "GetFilteringText";
         private const string SetFilteringTextMethodName = "SetFilteringText";
 
+        // Values of Unity's internal ConsoleWindow.ConsoleFlags.
+        private const int CollapseFlag = 1 << 0;
+        private const int EveryLogLevelFlags = 1 << 7 | 1 << 8 | 1 << 9;
+        private const int ShowTimestampFlag = 1 << 10;
+
+        // Entries came within 2 milliseconds when measured.
+        private const int EntryDelayLimitMilliseconds = 20;
+
+        // A compile removes the errors of the one before, which moves later logs to other places. A game that writes the same
+        // few logs every frame then has an equal log in front of a position, but not this many in a row.
+        private const int EndEntryCount = 20;
+
+        // Unity counts up to the number of lines it is asked for, however few the log has, which takes half a second for
+        // int.MaxValue.
+        private const int EndLineCount = 1000;
+
         private readonly Type _logEntriesType;
-        private readonly Type _logEntryType;
         private readonly PropertyInfo _consoleFlagsProperty;
         private readonly MethodInfo _getCountMethod;
-        private readonly MethodInfo _getEntryInternalMethod;
         private readonly MethodInfo _getFilteringTextMethod;
         private readonly MethodInfo _setFilteringTextMethod;
-        private readonly FieldInfo _messageField;
-        private readonly FieldInfo _modeField;
-        private readonly FieldInfo _callstackTextStartField;
-        private readonly ConsoleLogModeClassifier _logModeClassifier;
+        private readonly ConsoleEntryReader _entryReader;
 
         /// <summary>
         /// Initializes the retriever with necessary reflection types
@@ -41,145 +53,154 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                 throw new InvalidOperationException("LogEntries type not found. Unity version compatibility issue.");
             }
 
-            _logEntryType = editorAssembly.GetType("UnityEditor.LogEntry");
-            if (_logEntryType == null)
+            Type logEntryType = editorAssembly.GetType("UnityEditor.LogEntry");
+            if (logEntryType == null)
             {
                 throw new InvalidOperationException("LogEntry type not found. Unity version compatibility issue.");
             }
 
-            // GetLogEntryAt runs once per console entry, so member lookups are resolved once here
-            // instead of per entry; repeated GetMethod/GetField calls dominated get-logs latency.
             _consoleFlagsProperty = _logEntriesType.GetProperty("consoleFlags", BindingFlags.Public | BindingFlags.Static);
             _getCountMethod = _logEntriesType.GetMethod("GetCount", BindingFlags.Public | BindingFlags.Static);
-            _getEntryInternalMethod = _logEntriesType.GetMethod("GetEntryInternal", BindingFlags.Public | BindingFlags.Static);
             _getFilteringTextMethod = _logEntriesType.GetMethod(GetFilteringTextMethodName, BindingFlags.Public | BindingFlags.Static);
             _setFilteringTextMethod = _logEntriesType.GetMethod(SetFilteringTextMethodName, BindingFlags.Public | BindingFlags.Static);
-            _messageField = _logEntryType.GetField("message", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            _modeField = _logEntryType.GetField("mode", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            _callstackTextStartField = _logEntryType.GetField("callstackTextStartUTF8", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            _logModeClassifier = new ConsoleLogModeClassifier();
+            _entryReader = new ConsoleEntryReader(_logEntriesType, logEntryType);
 
             // Missing members would otherwise surface as silently empty or zeroed log data,
             // so an internal Unity API change must fail here instead.
-            if (_consoleFlagsProperty == null || _getCountMethod == null || _getEntryInternalMethod == null ||
-                _messageField == null || _modeField == null || _callstackTextStartField == null)
+            if (_consoleFlagsProperty == null || _getCountMethod == null)
             {
                 throw new InvalidOperationException(
-                    "Required LogEntries/LogEntry members not found. Unity version compatibility issue.");
+                    "Required LogEntries members not found. Unity version compatibility issue.");
             }
         }
 
         /// <summary>
-        /// Gets all console logs regardless of current mask settings
+        /// Gets all console logs, whatever the Console window shows of them
         /// </summary>
         public List<LogEntryDto> GetAllLogs()
         {
-            // Save original mask to restore later
+            return new List<LogEntryDto>(GetLogs(_ => true).LogEntries);
+        }
+
+        /// <summary>
+        /// Gets the console logs that are wanted, whatever the Console window shows of them
+        /// </summary>
+        internal LogDisplayDto GetLogs(Func<ConsoleEntry, bool> isWanted)
+        {
+            return ReadEveryEntry(() => ReadNewestEntries(0, GetLogCount(), isWanted, int.MaxValue));
+        }
+
+        /// <summary>
+        /// Gets the newest of the wanted console logs behind a position, at most maxCount, with the count of all of them, and
+        /// the position behind the newest log of the Console. Without a position, or when the Console no longer holds the logs
+        /// in front of it, it goes through all console logs
+        /// </summary>
+        internal (LogDisplayDto logs, ConsoleLogPosition next, bool isPositionLost) GetLogsAfter(
+            ConsoleLogPosition position,
+            Func<ConsoleEntry, bool> isWanted,
+            int maxCount,
+            Func<int> countReportedLogs)
+        {
+            return ReadEveryEntry(() =>
+            {
+                bool isPositionLost = position != null && !StillHolds(position, countReportedLogs);
+                int firstIndex = position == null || isPositionLost ? 0 : position.EntryCount;
+                int entryCount = GetLogCount();
+                // Counted after the entries, so that none of their logs counts as a later one.
+                ConsoleLogPosition next = ConsoleLogPosition.AtEndOf(entryCount, countReportedLogs(), IdentifyEnd);
+                return (ReadNewestEntries(firstIndex, entryCount, isWanted, maxCount), next, isPositionLost);
+            });
+        }
+
+        private bool StillHolds(ConsoleLogPosition position, Func<int> countReportedLogs)
+        {
+            // Unity reports a log of another thread first and adds its entry a moment later. In between it looks as if an
+            // older entry had gone, so only a loss that lasts is one.
+            return SpinWait.SpinUntil(() =>
+            {
+                int entryCount = GetLogCount();
+                // Counted after the entries, so that a log that comes in between cannot stand in for one that went.
+                return position.IsStillIn(entryCount, countReportedLogs(), IdentifyEnd);
+            }, EntryDelayLimitMilliseconds);
+        }
+
+        /// <summary>
+        /// Runs a read while the Console shows each entry it holds, and gives the person using this Editor their view back
+        /// </summary>
+        private T ReadEveryEntry<T>(Func<T> read)
+        {
             int originalMask = GetCurrentMask();
 
             using (CreateFilteringTextScope())
             {
                 try
                 {
-                    // Temporarily set mask to show all log types (0x387 = Error + Warning + Log + Base)
-                    SetMask(7); // This will convert to Unity's 0x387
-
-                    List<LogEntryDto> logs = new();
-                    int logCount = GetLogCount();
-
-                    for (int i = 0; i < logCount; i++)
-                    {
-                        LogEntryDto entry = GetLogEntryAt(i);
-                        if (entry != null)
-                        {
-                            logs.Add(entry);
-                        }
-                        else
-                        {
-                            Debug.LogWarning($"GetAllLogs: Failed to get log at index {i}");
-                        }
-                    }
-
-                    return logs;
+                    // Collapsed logs share one entry, and the entry gives its time only while the Console shows times.
+                    int everyEntryMask = (originalMask | EveryLogLevelFlags | ShowTimestampFlag) & ~CollapseFlag;
+                    _consoleFlagsProperty.SetValue(null, everyEntryMask);
+                    return read();
                 }
                 finally
                 {
                     // Always restore original mask, even if an exception occurred
-                    RestoreOriginalMask(originalMask);
+                    RestoreMask(originalMask);
                 }
             }
         }
 
         /// <summary>
-        /// Restores the original mask by converting Unity mask back to simple mask format
+        /// Reads the newest of the wanted entries, at most maxCount, and counts all of them
         /// </summary>
-        private void RestoreOriginalMask(int originalUnityMask)
+        private LogDisplayDto ReadNewestEntries(
+            int firstIndex,
+            int entryCount,
+            Func<ConsoleEntry, bool> isWanted,
+            int maxCount)
         {
-            // Use consoleFlags property to restore the exact Unity mask
-            _consoleFlagsProperty.SetValue(null, originalUnityMask);
-        }
-
-        /// <summary>
-        /// Converts Unity LogType to UnityCliLoopLogType
-        /// </summary>
-        private string ConvertLogTypeToUnityCliLoopLogType(LogType logType)
-        {
-            return logType switch
+            List<LogEntryDto> logs = new();
+            int wantedCount = 0;
+            // From the newest one on, so that the older ones only have to be counted once there are enough logs.
+            for (int i = entryCount - 1; i >= firstIndex; i--)
             {
-                LogType.Error => UnityCliLoopLogType.Error,
-                LogType.Assert => UnityCliLoopLogType.Error,
-                LogType.Exception => UnityCliLoopLogType.Error,
-                LogType.Warning => UnityCliLoopLogType.Warning,
-                LogType.Log => UnityCliLoopLogType.Log,
-                _ => UnityCliLoopLogType.Log  // Default unknown types to Log
-            };
-        }
-
-        /// <summary>
-        /// Gets logs of a specific type, temporarily adjusting mask if necessary
-        /// </summary>
-        public List<LogEntryDto> GetLogsByType(LogType logType)
-        {
-            // Save original mask to restore later
-            int originalMask = GetCurrentMask();
-
-            using (CreateFilteringTextScope())
-            {
-                try
+                ConsoleEntry entry = new(_entryReader, i);
+                if (!isWanted(entry))
                 {
-                    // Temporarily enable the specific log type we want
-                    int targetMask = GetMaskForLogType(logType);
-                    if (targetMask > 0)
-                    {
-                        SetMask(targetMask);
-                    }
-                    else
-                    {
-                        // If unknown type, show all types
-                        SetMask(7);
-                    }
-
-                    List<LogEntryDto> logs = new();
-                    int logCount = GetLogCount();
-                    string targetUnityCliLoopLogType = ConvertLogTypeToUnityCliLoopLogType(logType);
-
-                    for (int i = 0; i < logCount; i++)
-                    {
-                        LogEntryDto entry = GetLogEntryAt(i);
-                        if (entry != null && entry.LogType == targetUnityCliLoopLogType)
-                        {
-                            logs.Add(entry);
-                        }
-                    }
-
-                    return logs;
+                    continue;
                 }
-                finally
+
+                wantedCount++;
+                if (logs.Count < maxCount)
                 {
-                    // Always restore original mask
-                    RestoreOriginalMask(originalMask);
+                    logs.Add(entry.ToLog());
                 }
             }
+
+            logs.Reverse();
+            return new LogDisplayDto(logs.ToArray(), wantedCount);
+        }
+
+        /// <summary>
+        /// Returns text that tells the end of the first entries from other entries: the Editor process, and the time and text
+        /// of the last few of them
+        /// </summary>
+        private string IdentifyEnd(int entryCount)
+        {
+            using System.Diagnostics.Process editor = System.Diagnostics.Process.GetCurrentProcess();
+            StringBuilder end = new($"{editor.Id}\n");
+            for (int i = Math.Max(0, entryCount - EndEntryCount); i < entryCount; i++)
+            {
+                end.Append(_entryReader.ReadShownLines(i, EndLineCount));
+            }
+
+            return end.ToString();
+        }
+
+        /// <summary>
+        /// Puts back the console settings read with GetCurrentMask.
+        /// </summary>
+        public void RestoreMask(int maskFromGetCurrentMask)
+        {
+            _consoleFlagsProperty.SetValue(null, maskFromGetCurrentMask);
         }
 
         /// <summary>
@@ -218,7 +239,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         }
 
         /// <summary>
-        /// Gets the current console mask settings using reflection
+        /// Gets the console settings as Unity's own flag bits. RestoreMask takes them back; SetMask reads its numbers differently.
         /// </summary>
         public int GetCurrentMask()
         {
@@ -228,7 +249,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         }
 
         /// <summary>
-        /// Sets the console mask settings using reflection
+        /// Shows only the given log types (1 = error, 2 = warning, 4 = log, added up) and keeps every other console setting.
         /// </summary>
         public void SetMask(int mask)
         {
@@ -273,36 +294,22 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         /// </summary>
         public int CountScriptCompileErrors()
         {
-            int originalMask = GetCurrentMask();
-            using (CreateFilteringTextScope())
+            return ReadEveryEntry(CountScriptCompileErrorEntries);
+        }
+
+        private int CountScriptCompileErrorEntries()
+        {
+            int count = 0;
+            int logCount = GetLogCount();
+            for (int i = 0; i < logCount; i++)
             {
-                try
+                if (_entryReader.IsScriptCompileError(i))
                 {
-                    SetMask(7);
-                    int count = 0;
-                    int logCount = GetLogCount();
-                    object logEntryInstance = Activator.CreateInstance(_logEntryType);
-                    for (int i = 0; i < logCount; i++)
-                    {
-                        object[] parameters = new object[] { i, logEntryInstance };
-                        if (!(bool)_getEntryInternalMethod.Invoke(null, parameters))
-                        {
-                            continue;
-                        }
-
-                        if (_logModeClassifier.IsScriptCompileError((int)_modeField.GetValue(logEntryInstance)))
-                        {
-                            count++;
-                        }
-                    }
-
-                    return count;
-                }
-                finally
-                {
-                    RestoreOriginalMask(originalMask);
+                    count++;
                 }
             }
+
+            return count;
         }
 
         /// <summary>
@@ -313,97 +320,6 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             object result = _getCountMethod.Invoke(null, null);
             return result != null ? (int)result : 0;
         }
-
-
-        /// <summary>
-        /// Gets a log entry at the specified index using reflection
-        /// </summary>
-        private LogEntryDto GetLogEntryAt(int index)
-        {
-            // Create LogEntry instance
-            object logEntryInstance = Activator.CreateInstance(_logEntryType);
-
-            // Call GetEntryInternal(int row, LogEntry outputEntry)
-            object[] parameters = new object[] { index, logEntryInstance };
-            bool success = (bool)_getEntryInternalMethod.Invoke(null, parameters);
-
-            if (!success)
-            {
-                Debug.LogWarning($"GetEntryInternal failed for index {index}");
-                return null;
-            }
-
-            // Extract data from LogEntry instance using cached field handles
-            string fullMessage = _messageField.GetValue(logEntryInstance)?.ToString() ?? "";
-            int mode = (int)_modeField.GetValue(logEntryInstance);
-            int callstackTextStart = (int)_callstackTextStartField.GetValue(logEntryInstance);
-
-            LogType logType = _logModeClassifier.Classify(mode);
-
-            // Separate message and stack trace using Unity's internal boundary
-            (string message, string stackTrace) = SeparateMessageAndStackTrace(fullMessage, callstackTextStart);
-
-            string unityCliLoopLogType = ConvertLogTypeToUnityCliLoopLogType(logType);
-            return new LogEntryDto(unityCliLoopLogType, message, stackTrace);
-        }
-
-        /// <summary>
-        /// Converts a UTF-8 byte position to a character position in a string.
-        /// Unity's LogEntry.callstackTextStartUTF8 provides byte offset, but
-        /// string.Substring() requires character offset.
-        /// </summary>
-        private int ConvertUtf8BytePositionToCharPosition(string text, int utf8BytePosition)
-        {
-            if (string.IsNullOrEmpty(text) || utf8BytePosition <= 0)
-            {
-                return 0;
-            }
-
-            byte[] utf8Bytes = Encoding.UTF8.GetBytes(text);
-
-            if (utf8BytePosition >= utf8Bytes.Length)
-            {
-                return text.Length;
-            }
-
-            string decodedPortion = Encoding.UTF8.GetString(utf8Bytes, 0, utf8BytePosition);
-            return decodedPortion.Length;
-        }
-
-        /// <summary>
-        /// Separates message and stack trace using Unity's internal callstack boundary
-        /// </summary>
-        private (string message, string stackTrace) SeparateMessageAndStackTrace(string fullMessage, int callstackTextStartUtf8)
-        {
-            if (string.IsNullOrEmpty(fullMessage)) return ("", "");
-
-            int charPosition = ConvertUtf8BytePositionToCharPosition(fullMessage, callstackTextStartUtf8);
-
-            if (charPosition <= 0 || charPosition >= fullMessage.Length)
-            {
-                return (fullMessage.Trim(), "");
-            }
-
-            string message = fullMessage.Substring(0, charPosition).Trim();
-            string stackTrace = fullMessage.Substring(charPosition).Trim();
-
-            return (message, stackTrace);
-        }
-
-        /// <summary>
-        /// Gets the appropriate mask value for a specific log type
-        /// </summary>
-        private int GetMaskForLogType(LogType logType)
-        {
-            return logType switch
-            {
-                LogType.Error => 1,
-                LogType.Warning => 2,
-                LogType.Log => 4,
-                _ => 0
-            };
-        }
-
     }
 
     /// <summary>

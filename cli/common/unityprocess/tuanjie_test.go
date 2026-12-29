@@ -13,7 +13,7 @@ func TestWindowsProcessListIncludesTuanjie(t *testing.T) {
 	}
 }
 
-// Verifies Tuanjie process discovery preserves Chinese paths and excludes helpers and batch runs.
+// Verifies Tuanjie process discovery preserves Chinese paths and distinguishes foreign batch runs from helpers.
 func TestParseWindowsTuanjieProcesses(t *testing.T) {
 	projectPath := `D:\项目\团结 测试`
 	executable := `"C:\Program Files\Tuanjie\Hub\Editor\2022.3.62t15\Editor\Tuanjie.exe"`
@@ -23,7 +23,7 @@ func TestParseWindowsTuanjieProcesses(t *testing.T) {
 		want    bool
 	}{
 		{"interactive", executable + ` -projectPath "` + projectPath + `" -useHub`, true},
-		{"batch", executable + ` -batchmode -projectPath "` + projectPath + `"`, false},
+		{"batch", executable + ` -batchmode -projectPath "` + projectPath + `"`, true},
 		{"worker", executable + ` -name AssetImportWorker0 -projectPath "` + projectPath + `"`, false},
 		{"hub", `"C:\Tuanjie Hub\Tuanjie Hub.exe" -projectPath "` + projectPath + `"`, false},
 		{"Unity Editor", `"C:\Unity\Editor\Unity.exe" -projectPath "` + projectPath + `"`, false},
@@ -35,7 +35,7 @@ func TestParseWindowsTuanjieProcesses(t *testing.T) {
 			if len(got) != 0 && !testCase.want || len(got) == 0 && testCase.want {
 				t.Fatalf("processes = %+v, want match = %v", got, testCase.want)
 			}
-			if testCase.want && (got[0].Pid != 123 || got[0].projectPath != projectPath) {
+			if testCase.want && (got[0].ForeignBatch != (testCase.name == "batch") || got[0].Pid != 123 || got[0].projectPath != projectPath) {
 				t.Fatalf("process = %+v, want project = %q", got[0], projectPath)
 			}
 		})
@@ -53,12 +53,12 @@ func TestMatchTuanjieProcessesOnUnix(t *testing.T) {
 		{"editor", []string{"/opt/Tuanjie/Editor/Tuanjie", "-projectPath", projectPath}, true},
 		{"hub", []string{"/opt/TuanjieHub", "-projectPath", projectPath}, false},
 		{"Unity Editor", []string{"/opt/Unity/Editor/Unity", "-projectPath", projectPath}, false},
-		{"batch", []string{"Tuanjie", "-batchmode", "-projectPath", projectPath}, false},
+		{"batch", []string{"Tuanjie", "-batchmode", "-projectPath", projectPath}, true},
 		{"worker", []string{"Tuanjie", "-name", "AssetImportWorker0", "-projectPath", projectPath}, false},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			got, matched := matchLinuxUnityProcess(123, testCase.args)
-			if matched != testCase.want || matched && got.projectPath != projectPath {
+			if matched != testCase.want || matched && (got.projectPath != projectPath || got.ForeignBatch != (testCase.name == "batch")) {
 				t.Fatalf("process = %+v, matched = %v", got, matched)
 			}
 		})
@@ -68,8 +68,8 @@ func TestMatchTuanjieProcessesOnUnix(t *testing.T) {
 	if !matched || got.projectPath != projectPath {
 		t.Fatalf("macOS process = %+v, matched = %v", got, matched)
 	}
-	if _, matched := matchMacUnityProcess(456, append(args, "-batchmode")); matched {
-		t.Fatal("macOS matched a batch Editor")
+	if batch, matched := matchMacUnityProcess(456, append(args, "-batchmode")); !matched || !batch.ForeignBatch {
+		t.Fatal("macOS did not recognize another tool's batch Editor")
 	}
 	if _, matched := matchMacUnityProcess(789, []string{"/Applications/Unity.app/Contents/MacOS/Unity", "-projectPath", "/work/project"}); matched {
 		t.Fatal("macOS matched a Unity Editor")

@@ -48,6 +48,12 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
     public class GetLogsResponse : UnityCliLoopToolResponse
     {
         /// <summary>
+        /// Why the answer covers all logs of the Console although a position was given. Left out otherwise
+        /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string Message { get; set; }
+
+        /// <summary>
         /// Total number of logs available
         /// </summary>
         public int TotalCount { get; set; }
@@ -56,6 +62,11 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         /// Number of logs this response covers, repeats included
         /// </summary>
         public int DisplayedCount { get; set; }
+
+        /// <summary>
+        /// Position behind the newest log of the Console, which --after takes to read only later logs
+        /// </summary>
+        public string Next { get; set; }
 
         /// <summary>
         /// Log type filter used
@@ -86,10 +97,19 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         /// Create a new GetLogsResponse
         /// </summary>
         public GetLogsResponse(int totalCount, int displayedCount, string logType, int maxCount,
+                               string searchText, bool includeStackTrace, LogEntry[] logs)
+            : this(null, totalCount, displayedCount, null, logType, maxCount, searchText, includeStackTrace, logs)
+        {
+        }
+
+        [JsonConstructor]
+        public GetLogsResponse(string message, int totalCount, int displayedCount, string next, string logType, int maxCount,
                               string searchText, bool includeStackTrace, LogEntry[] logs)
         {
+            Message = message;
             TotalCount = totalCount;
             DisplayedCount = displayedCount;
+            Next = next;
             LogType = logType;
             MaxCount = maxCount;
             SearchText = searchText;

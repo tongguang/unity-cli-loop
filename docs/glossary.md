@@ -42,6 +42,8 @@ A unit of Unity-side functionality exposed to the CLI, implemented as an
 `IUnityCliLoopTool` and registered in the tool registry. Each tool maps to one CLI command
 an agent can run (for example `compile`, `get-logs`, `run-tests`). Tool names use
 `UnityCliLoopConstants.TOOL_NAME_*` constants.
+A custom tool is written as a class, or as one static method that `MethodTool` stands for in
+the registry. Both are tools, and the same rules apply to them.
 
 ### Internal bridge command
 
@@ -61,7 +63,8 @@ command.
 A command the Go CLI implements itself, without going through a Unity tool (`launch`,
 `compile-check`, `skills` and the rest). `clicore.NativeCommands` is the single list of them and
 records for each whether the dispatcher answers it (dispatcher-owned) or the project runner does
-(runner-owned).
+(runner-owned). The Unity package repeats the names in `CliReservedNames`, to refuse a tool that
+could never be reached; a Go test keeps the two equal.
 
 ### Server
 
@@ -227,6 +230,13 @@ not C#: the type and member chain are resolved from metadata before the recordin
 only fields and a fixed allowlist of engine properties are read, so no project code runs. Its
 values are drawn in a band below the game image in the video and reported per frame
 (`Values`, `ValueIssues`) and per recording (`Tracks`).
+
+### Slow frame
+
+A frame of Play Mode whose game work on the main thread took longer than `profile --slow-frame-ms`. The work is
+the time of Unity's `PlayerLoop` without waits for the frame rate limit or the display, so neither the Editor nor
+an idle game makes a frame slow. `profile` groups slow frames by their **cause**: the path of calls that take most of
+the frame, without the engine's names for the stages of a frame.
 
 ### Compile check
 

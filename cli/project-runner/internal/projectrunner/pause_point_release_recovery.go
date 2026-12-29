@@ -27,6 +27,13 @@ const compileBlockedByPlayModeErrorCode = "COMPILE_BLOCKED_BY_PLAY_MODE"
 // The switch to Debug already took effect. Once Play Mode ends, resume the original command.
 const pausePointPlayModeRefusalNextAction = "Run 'tloop control-play-mode --action Stop' to let Tuanjie recompile in Debug mode. Then rerun 'tloop enable-pause-point'."
 
+// pausePointRecoveredWork is what enable-pause-point did before it arms the pause point again.
+var pausePointRecoveredWork = earlierWork{
+	done:       "Code Optimization was switched to Debug and the scripts were recompiled; the pause point was not armed.",
+	nextAction: "Run `tloop enable-pause-point` again to arm the pause point.",
+	repeatable: true,
+}
+
 var sendSetCodeOptimizationDebug = sendSetCodeOptimizationDebugFromUnity
 
 type pausePointEnableFailureProbe struct {
@@ -191,10 +198,10 @@ func completeEnableWithReleaseRecovery(
 	connection unityipc.Connection,
 	stdout io.Writer,
 	stderr io.Writer,
-	sendEnable func(io.Writer) int,
+	sendEnable func(context.Context, io.Writer) int,
 ) int {
 	var captured bytes.Buffer
-	code := sendEnable(&captured)
+	code := sendEnable(ctx, &captured)
 	if !isReleaseCodeOptimizationEnableFailure(captured.Bytes()) {
 		relayCapturedOutput(stdout, captured.Bytes())
 		return code
@@ -205,7 +212,7 @@ func completeEnableWithReleaseRecovery(
 	}
 
 	captured.Reset()
-	code = sendEnable(&captured)
+	code = sendEnable(withEarlierWork(ctx, pausePointRecoveredWork), &captured)
 	if !isSuccessfulEnableResponse(captured.Bytes()) {
 		relayCapturedOutput(stdout, captured.Bytes())
 		return code

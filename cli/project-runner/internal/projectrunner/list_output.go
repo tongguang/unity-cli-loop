@@ -29,6 +29,7 @@ type listOption struct {
 	Name        string   `json:"Name"`
 	Type        string   `json:"Type,omitempty"`
 	Description string   `json:"Description,omitempty"`
+	Required    bool     `json:"Required,omitempty"`
 	Default     any      `json:"Default,omitempty"`
 	Values      []string `json:"Values,omitempty"`
 }
@@ -123,6 +124,7 @@ func newListOption(tool clicore.ToolDefinition, propertyName string, property cl
 		Name:        "--" + tooldocs.OptionNameForProperty(tool.Name, propertyName, property),
 		Type:        property.Type,
 		Description: tooldocs.OptionSummary(tool.Name, propertyName, property),
+		Required:    tool.EffectiveInputSchema().Requires(propertyName),
 		Default:     listOptionDefault(property),
 		Values:      property.Enum,
 	}
@@ -219,7 +221,7 @@ func appendPausePointClearListOptions(tool clicore.ToolDefinition, options []lis
 	return options
 }
 
-// appendToolCLIOnlyListOptions documents the CLI-only flags of record-video and screenshot. They are
+// appendToolCLIOnlyListOptions documents the CLI-only flags of record-video, profile and screenshot. They are
 // not part of the Unity-side schemas, so the schema-driven loop above never emits them.
 func appendToolCLIOnlyListOptions(tool clicore.ToolDefinition, options []listOption) []listOption {
 	for _, option := range tooldocs.ToolCLIOnlyOptions(tool.Name) {

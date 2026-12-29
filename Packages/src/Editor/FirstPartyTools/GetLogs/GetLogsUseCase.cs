@@ -1,7 +1,10 @@
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+
+using io.github.hatayama.UnityCliLoop.ToolContracts;
 
 namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
 {
@@ -10,6 +13,10 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
     /// </summary>
     public class GetLogsUseCase
     {
+        private const string PositionLostMessage =
+            "The Console no longer holds the logs up to that position: it was cleared, entries were removed, or Unity " +
+            "restarted. This answer covers all logs it holds now.";
+
         private readonly IUnityCliLoopConsoleLogService _consoleLogs;
         private readonly LogFilteringService _filteringService;
 
@@ -27,20 +34,30 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             }
 
             ct.ThrowIfCancellationRequested();
+            RefuseWrongValues(parameters);
+            ConsoleLogPosition position = ReadPosition(parameters.After);
 
-            UnityCliLoopConsoleLogResult logData = GetLogData(parameters);
+            UnityCliLoopConsoleLogReading reading = _consoleLogs.GetLogsAfter(
+                position,
+                parameters.LogType.ToString(),
+                parameters.SearchText,
+                parameters.UseRegex,
+                parameters.SearchInStackTrace,
+                parameters.MaxCount);
             ct.ThrowIfCancellationRequested();
 
             LogEntry[] logs = _filteringService.FilterAndLimitLogs(
-                logData.LogEntries,
+                reading.LogEntries,
                 parameters.MaxCount,
                 parameters.IncludeStackTrace);
             ct.ThrowIfCancellationRequested();
 
             GetLogsResponse response = new(
-                totalCount: logData.TotalCount,
+                message: reading.IsPositionLost ? PositionLostMessage : null,
+                totalCount: reading.TotalCount,
                 displayedCount: logs.Sum(log => log.Count),
-                logType: parameters.LogType,
+                next: reading.Next.ToString(),
+                logType: parameters.LogType.ToString(),
                 maxCount: parameters.MaxCount,
                 searchText: parameters.SearchText,
                 includeStackTrace: parameters.IncludeStackTrace,
@@ -49,18 +66,53 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             return Task.FromResult(response);
         }
 
-        private UnityCliLoopConsoleLogResult GetLogData(GetLogsSchema parameters)
+        private static void RefuseWrongValues(GetLogsSchema parameters)
         {
-            if (string.IsNullOrEmpty(parameters.SearchText))
+            if (parameters.MaxCount < 1)
             {
-                return _consoleLogs.GetLogs(parameters.LogType);
+                throw new UnityCliLoopToolParameterValidationException(
+                    $"--max-count must be 1 or greater, but was {parameters.MaxCount}.");
             }
 
-            return _consoleLogs.GetLogsWithSearch(
-                parameters.LogType,
-                parameters.SearchText,
-                parameters.UseRegex,
-                parameters.SearchInStackTrace);
+            if (parameters.UseRegex && !string.IsNullOrEmpty(parameters.SearchText))
+            {
+                RefuseUnreadablePattern(parameters.SearchText);
+            }
+        }
+
+        private static void RefuseUnreadablePattern(string pattern)
+        {
+            try
+            {
+                // .NET has no way to check a pattern other than building it, and only the parser knows the reason.
+                Regex _ = new(pattern);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new UnityCliLoopToolParameterValidationException(
+                    $"--search-text is not a valid regular expression: {ex.Message} " +
+                    "Correct the pattern, or leave out --use-regex to search for the text as it is.",
+                    ex);
+            }
+        }
+
+        private static ConsoleLogPosition ReadPosition(string after)
+        {
+            // Not the same for empty text: it comes from a script that lost the value, and reading all logs would pass old
+            // ones off as new.
+            if (after == null)
+            {
+                return null;
+            }
+
+            if (ConsoleLogPosition.TryParse(after, out ConsoleLogPosition position))
+            {
+                return position;
+            }
+
+            throw new UnityCliLoopToolParameterValidationException(
+                $"--after must be the Next value of an earlier get-logs answer, but was '{after}'. " +
+                "Leave out --after to read all logs and get a new one.");
         }
     }
 }

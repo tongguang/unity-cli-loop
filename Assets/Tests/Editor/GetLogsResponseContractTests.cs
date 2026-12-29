@@ -16,14 +16,28 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
     {
         private const string SharedContractPath = "tests/contracts/get_logs_response_contract.json";
 
+        // Verifies callers using the original constructors keep their entries without a position.
+        [Test]
+        public void GetLogsResponse_WithoutAPosition_KeepsOriginalLogEntries()
+        {
+            LogEntry entry = new("Log", "ready", null);
+            GetLogsResponse response = new(1, 1, "All", 10, null, false, new[] { entry });
+
+            Assert.That(response.Logs[0].Count, Is.EqualTo(1));
+            Assert.That(response.Next, Is.Null);
+            Assert.That(response.Message, Is.Null);
+        }
+
         [Test]
         public void GetLogsResponse_WhenSerialized_MatchesSharedContractFieldShape()
         {
             // Verifies C# does not add, remove, or rename fields without updating the shared CLI contract.
             JObject expected = ReadSharedContractFieldShape();
             GetLogsResponse response = new(
+                message: "The Console was cleared.",
                 totalCount: 3,
                 displayedCount: 2,
+                next: "3-3-9f3a",
                 logType: "Error",
                 maxCount: 2,
                 searchText: "pause-point-id",
@@ -43,6 +57,29 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             JObject actual = NormalizeFieldShape(JObject.Parse(json));
 
             Assert.That(JToken.DeepEquals(actual, expected), Is.True, $"Expected {expected} but got {actual}");
+        }
+
+        [Test]
+        public void GetLogsResponse_WithoutAMessage_HasNoMessageField()
+        {
+            // Verifies an answer that has nothing to say about its position does not grow by the Message field.
+            GetLogsResponse response = new(
+                message: null,
+                totalCount: 0,
+                displayedCount: 0,
+                next: "0-0-9f3a",
+                logType: "All",
+                maxCount: 100,
+                searchText: null,
+                includeStackTrace: false,
+                logs: new LogEntry[0]);
+
+            JObject actual = JObject.Parse(JsonConvert.SerializeObject(
+                response,
+                Formatting.None,
+                UnityCliLoopJsonResponseSerializerSettings.Settings));
+
+            Assert.That(actual.ContainsKey("Message"), Is.False);
         }
 
         [Test]

@@ -43,7 +43,7 @@ func TestMatchMacUnityProcessSkipsImportWorkerEvenWithTloopMarker(t *testing.T) 
 
 // Verifies the original CLI's marker cannot make an unrelated batch process a tloop Editor.
 func TestBatchEditorIgnoresUpstreamLaunchMarker(t *testing.T) {
-	if !hasNonEditorArg([]string{"Tuanjie", "-batchmode", "-launchedByUloop"}) {
+	if !editorProcessFromArgs(1, []string{"Tuanjie", "-batchmode", "-launchedByUloop"}).ForeignBatch {
 		t.Fatal("unexpected match for the upstream launch marker")
 	}
 }

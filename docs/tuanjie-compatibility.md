@@ -102,10 +102,10 @@ The two options are mutually exclusive. Replacing an already running Editor requ
 `launch --restart`.
 
 Process discovery recognizes `Tuanjie.exe` on Windows, `Tuanjie.app` on macOS,
-and the `Tuanjie` executable on Linux. It recognizes a batch Editor only when the
-command line includes both `-batchmode` and `-launchedByTloop`. Other batch jobs
-and asset import workers remain excluded. Restart, quit, window focus, and
-offline compile safety checks share this process discovery.
+and the `Tuanjie` executable on Linux. A batch Editor with `-launchedByTloop`
+belongs to tloop. Other batch Editors can answer project commands if their
+server is ready, but `launch` refuses to reuse, restart or quit them. This
+protects running builds and test jobs. Asset import workers remain excluded.
 
 `tloop launch --batch` passes `-ignorecompilererrors` and normally keeps graphics
 enabled. On Linux with an unset or blank `DISPLAY`, it adds `-nographics`.
@@ -229,6 +229,31 @@ embedded verifier succeeded against that same downloaded bundle and tag commit;
 the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
+
+The import through `215c8da0e` adds Play Mode profiling down to a source
+line, incremental Console reads, Prefab asset inspection and test discovery
+by category. Dynamic code supports type declarations, structured results and
+Edit Mode undo. A custom tool can be one attributed static method. Commands
+wait for the running command, and compilation refreshes packages edited on
+disk and reports forced builds. Launch can diagnose an early exit or a
+missing tloop server. The fork keeps Tuanjie discovery, the explicit
+`--editor-path` option, its own package identity and IPC protocol 5. Unity
+Hub install links, input replay and upstream release metadata are excluded.
+
+Callers that deserialize `execute-dynamic-code` should accept JSON values
+in `Result` as well as strings. For `get-logs`, use the returned `Next`
+value with `--after`. The original `LogEntry` and `GetLogsResponse`
+constructors remain available.
+
+On Windows with Tuanjie 1.9.1 in batch mode, all 1,988 scoped EditMode
+and 56 PlayMode tests passed. Both ordinary and forced compilation reported
+zero errors and warnings. A two-second profile captured 120 frames, and
+line timing measured 121 calls of `SpinningImageRotator.Update`. A snippet
+returned a nested JSON array and the next Console read found only the new
+marker. An intentionally failing undoable snippet left no new object or
+dirty scene. The CLI read a two-node Prefab, called the static method
+sample and listed five tests without running them. GUI, macOS and Linux
+Editors were not exercised live.
 
 The import through `4500f4a54` adds screenshot triggers, delays, file names
 and frame timing, recording before a trigger, and padding for odd video

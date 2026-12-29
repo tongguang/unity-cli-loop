@@ -49,7 +49,7 @@ func freshV3LaunchDeps(t *testing.T, err error) launchDeps {
 	deps.resolveUnityExecutablePath = func(string) (string, error) { return fakeUnityExecutablePath(t), nil }
 	deps.waitForUnityStartupMarker = func(context.Context, string, time.Duration, time.Duration) error { return nil }
 	deps.focusUnityProcess = func(context.Context, int) error { return nil }
-	deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule) error {
+	deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule, clicore.EditorLookup) error {
 		return err
 	}
 	deps.canPressDialogs = true
@@ -286,6 +286,7 @@ func TestRunLaunchLooksForDialogsOnTheLaunchSchedule(t *testing.T) {
 			var schedules []clicore.DialogLookSchedule
 			deps.waitForToolReadiness = func(
 				_ context.Context, _ string, _ time.Duration, _ clicore.DialogFinder, schedule clicore.DialogLookSchedule,
+				_ clicore.EditorLookup,
 			) error {
 				schedules = append(schedules, schedule)
 				return clicore.ToolReadinessBlockedByDialogError{Dialogs: []unitydialog.Dialog{launchTestDialog()}}
@@ -332,7 +333,7 @@ func TestRunLaunchHandsTheReadinessWaitADialogLook(t *testing.T) {
 				}
 				return unitydialog.AnswerResult{Dialogs: []unitydialog.Dialog{launchTestDialog()}}, nil
 			}
-			deps.waitForToolReadiness = func(ctx context.Context, _ string, _ time.Duration, findDialogs clicore.DialogFinder, _ clicore.DialogLookSchedule) error {
+			deps.waitForToolReadiness = func(ctx context.Context, _ string, _ time.Duration, findDialogs clicore.DialogFinder, _ clicore.DialogLookSchedule, _ clicore.EditorLookup) error {
 				if findDialogs == nil {
 					return errors.New("no dialog look was handed to the wait")
 				}
@@ -414,7 +415,7 @@ func TestLaunchDialogLookReadsTheWindowsOfTheRunningEditorOnly(t *testing.T) {
 // connection, even for a title such as "EOF" (#13).
 func TestLaunchDialogErrorLeavesTheDialogOutOfItsText(t *testing.T) {
 	deps := defaultLaunchDeps()
-	deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule) error {
+	deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule, clicore.EditorLookup) error {
 		return blockedReadiness(unitydialog.Dialog{Title: "Unexpected EOF", Buttons: []string{"OK"}})
 	}
 

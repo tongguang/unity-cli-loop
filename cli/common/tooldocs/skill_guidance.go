@@ -14,6 +14,7 @@ var commandSkillNames = map[string]string{
 	"focus-window":         "tloop-focus-window",
 	"get-hierarchy":        "tloop-get-hierarchy",
 	"get-logs":             "tloop-get-logs",
+	"profile":              "tloop-profile",
 	"record-video":         "tloop-record-video",
 	"run-tests":            "tloop-run-tests",
 	"screenshot":           "tloop-screenshot",

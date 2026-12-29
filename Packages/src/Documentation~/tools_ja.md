@@ -20,6 +20,7 @@ AssetDatabase.Refresh()をした後、Domain Reload完了まで待ってコン�
 LogTypeや検索対象の文字列で絞り込む事ができます。また、stacktraceの有無も選択できます。
 これにより、コンテキストを小さく保ちながらlogを取得できます。
 **MaxCountの動作**: 最新のログから指定数を取得します（tail的な動作）。MaxCount=10なら最新の10件のログを返します。
+**新しいログだけを読む**: どの応答にも、どこまで読んだかを表す `Next` が付きます。それを `After` に渡すと、その後に出たログだけが返ります。その間に Console が消されていたときは、いま残っているログをすべて返し、`Message` でそう知らせます。
 **高度な検索機能**:
 - **正規表現サポート**: `UseRegex: true`で強力なパターンマッチングが可能
 - **スタックトレース検索**: `SearchInStackTrace: true`でスタックトレース内も検索対象
@@ -27,21 +28,25 @@ LogTypeや検索対象の文字列で絞り込む事ができます。また、s
 → get-logs (LogType: Error, SearchText: "NullReference", MaxCount: 10)
 → get-logs (LogType: All, SearchText: "(?i).*error.*", UseRegex: true, MaxCount: 20)
 → get-logs (LogType: All, SearchText: "MyClass", SearchInStackTrace: true, MaxCount: 50)
+→ get-logs (LogType: Error, After: "128-4310-9f3a")
 → スタックトレースから原因箇所を特定、該当コードを修正
 ```
 
 ### 3. run-tests - TestRunnerの実行 (PlayMode, EditMode対応)
 Unity Test Runnerを実行し、テスト結果を取得します。FilterTypeとFilterValueで条件を設定できます。
-- FilterType: all（全テスト）、exact（個別テストメソッド名）、regex（テストのフルネームに対する正規表現）、assembly（アセンブリ名）、class（テストクラス名。名前空間付きでも可）
+- FilterType: all（全テスト）、exact（個別テストメソッド名）、regex（テストのフルネームに対する正規表現）、assembly（アセンブリ名）、class（テストクラス名。名前空間付きでも可）、category（テスト、そのフィクスチャ、またはアセンブリに付いたカテゴリ名）
 - FilterValue: フィルタータイプに応じた値（クラス名、名前空間など）
 - UnsavedChanges: テスト前の未保存 Scene / Prefab Stage 変更の扱い。`save`（デフォルト）は保存、`fail` は残っていれば停止、`discard` はディスク状態へ戻す（Untitled シーンは破棄できず失敗）。
 - RerunFailed: 同じ TestMode で直近に完了した実行で失敗・inconclusive だったテストだけを再実行します。FilterType / FilterValue とは併用できません。
+- ListOnly: フィルターに合うテストとそのカテゴリを、実行せずに一覧します。全件は JSON ファイルに書き出します。実行にだけ関わるオプションとは併用できません。
 - LogStackTraces: 実行中もプロジェクトのログのスタックトレース設定をそのまま使います。run-tests は既定でこの設定を切ります。スタックトレースは Editor のネイティブメモリと `Editor.log` を増やし、そのメモリは Editor を再起動するまで解放されないためです。既定のままだと、ログ出力だけで失敗したテストには `File` と `Line` が付かず、ログのスタックトレースを読むテストは失敗します。その場合はこのオプションを付けて実行し直してください。
 テスト結果をxmlで出力する事が可能です。出力pathを返すので、それをAIに読み取ってもらう事ができます。
 これもコンテキストを圧迫しないための工夫です。
 ```text
 → run-tests (FilterType: exact, FilterValue: "PlayerControllerTests.TestJump")
 → run-tests (--unsaved-changes fail、未保存のエディタ変更があれば停止)
+→ run-tests (FilterType: category, FilterValue: "Smoke")
+→ run-tests (--list-only、どんなテストとカテゴリがあるかを実行せずに確認)
 → run-tests (--rerun-failed、直近に完了した実行で失敗したものだけを再実行)
 → 失敗したテストを確認、実装を修正してテストをパス
 ```
@@ -91,12 +96,16 @@ log検索時、ノイズのとなるlogをクリアする事ができます。
 
 → find-game-objects (SearchMode: "selected")
 → Unity Editorで選択中のGameObjectの詳細情報を取得（複数選択対応）
+
+→ find-game-objects (PrefabPath: "Assets/UI/Panel.prefab", RequiredComponents: ["Button"])
+→ Prefabを開かずに、Prefabアセットの中のコンポーネントを調査
 ```
 
 ### 8. get-hierarchy - シーン構造の解析
 現在アクティブなHierarchyの情報をネストされたJSON形式で取得します。ランタイムでも動作します。
 **レスポンスかファイルで出力**: 1 行の JSON にして 16 KB 以下のHierarchyは、`Context` と `Hierarchy` としてレスポンスにそのまま入ります。それより大きい場合は`{project_root}/.tloop/outputs/HierarchyResults/`ディレクトリにJSONとして保存され、レスポンスにはファイルパスのみが返るため、大きなシーンでもトークン消費を抑えられます。
 **選択モード**: `tloop get-hierarchy --use-selection` を指定すると、Tuanjie Editorで選択中のGameObjectから階層を取得できます。複数選択にも対応 - 親子両方が選択されている場合、重複を避けるため親のみがルートとして使用されます。
+**Prefabアセット**: `tloop get-hierarchy --prefab-path Assets/UI/Panel.prefab` を指定すると、Prefabやモデルのアセットを開かずに、その中の階層を取得できます。
 ```text
 → GameObject間の親子関係を理解。構造的な問題を発見・修正
 → 小さいHierarchyはレスポンスにそのまま入り、大きい場合はファイルに保存されてパスだけが返されます
@@ -113,8 +122,8 @@ macOS / Windows Editor上で、Unity Editor ウィンドウを最前面に表示
 同じ種類のウィンドウが複数開いている場合（例：Inspectorを3つ開いている場合）、すべてのウィンドウを連番で保存します。
 3つのマッチングモードをサポート: `exact`（デフォルト）、`prefix`、`contains` - すべて大文字小文字を区別しません。
 
-`CaptureMode: rendering` を指定すると、EditorWindowの見た目ではなくGame Viewのレンダリング結果を直接キャプチャします。PlayMode中のゲーム画面を、Editorのウィンドウ枠やスケーリングの影響を受けずに取得したい場合に使います。
-`AnnotateRaycastGrid: true` を併用すると、キャプチャ画像に座標グリッドが重ねて描画されます。画像を見たAIが `simulate-mouse-input` に渡す座標を決めやすくなります。
+`CaptureMode: rendering` を指定すると、EditorWindowの見た目ではなくGame Viewのレンダリング結果を直接キャプチャします。ゲーム画面を、Editorのウィンドウ枠やスケーリングの影響を受けずに取得したい場合に使います。PlayMode中だけでなくEdit Modeでも使え、Edit Modeでは開いているシーンを、未保存の変更も含めて今の状態で描画します。
+PlayMode中に `AnnotateRaycastGrid: true` を併用すると、キャプチャ画像に座標グリッドが重ねて描画されます。画像を見たAIが `simulate-mouse-input` に渡す座標を決めやすくなります。
 
 `tloop set-game-view-size --width 1920 --height 1080` でGame Viewのカスタム解像度を固定できます。`CaptureMode: rendering` の座標系を実行ごとに安定させたいときに使ってください（引数なしで実行すると現在の解像度を取得できます）。固定したサイズは Game View のサイズ一覧に `tloop` という項目として追加され、Tuanjie のユーザー共通の設定に保存されます。`tloop set-game-view-size --reset` でその項目を消して元の選択に戻せます。Device Simulator 表示中はこのサイズは効かないため、先に `tloop game-view-mode --to GameView` で切り替えてください。
 ```text
@@ -131,7 +140,17 @@ tloop simulate-keyboard --key W --duration 2
 tloop record-video --action stop
 ```
 
-### 12. control-play-mode - Play Modeの制御
+### 12. profile - Play Modeが重い原因の特定
+`tloop profile` を使うと、Profilerのコードを書かずにPlay Modeを計測できます。上限を超えた遅いフレームの原因、1フレームあたりの時間が長い処理、ガベージの多いメソッドを返します。`--lines` で1つのメソッドのソース行ごとの時間を確認でき、`--compare` で前回の計測と並べて比較できるため、`hot-reload` で当てた修正の効果をPlay Modeを抜けずに確かめられます。
+```text
+tloop profile --seconds 5
+tloop profile --seconds 5 --lines Spiker.Update
+tloop hot-reload
+tloop profile --seconds 5 --compare
+```
+`--trigger "<tloop command>"` は計測中にコマンドを実行し、`--action start` / `--action stop` は複数のコマンドをはさんで計測します。`--allocations` はガベージが発生するファイルと行を加えます。Profilerの設定は計測後に元へ戻ります。
+
+### 13. control-play-mode - Play Modeの制御
 Unity EditorのPlay Modeを制御します。Play（再生開始/一時停止解除）、Stop（停止）、Pause（一時停止）の3つのアクションを実行できます。
 
 端末の枠の中でゲームを確認したいときは、再生の前に `tloop game-view-mode --to Simulator` を実行します。現在のGame Viewタブをその場でDevice Simulatorに置き換え（Game / Simulatorドロップダウンと同じ動き）、Player Settingsが許す範囲でGame Viewの向きに合わせて端末を回転させます。`--to GameView` で元に戻し、引数なしで実行すると現在どちらのビューかを報告します。`--device "iPhone 12"` でその端末を映し（`--to Simulator` を含意します）、`--list-devices` で選べる端末名を一覧できます。再生状態は変更しません。
@@ -142,12 +161,15 @@ Unity EditorのPlay Modeを制御します。Play（再生開始/一時停止解
 → 一時停止して状態を確認
 ```
 
-### 13. execute-dynamic-code - 動的C#コード実行
+### 14. execute-dynamic-code - 動的C#コード実行
 Unity Editor内で動的にC#コードを実行します。
 
 **Async対応**:
 - スニペット内で await が利用可能です（Task / ValueTask / UniTask など awaitable 全般）
 - CancellationToken をツールに渡すと、キャンセルが末端まで伝播します
+
+**実行をまとめて元に戻す（Edit Mode）**:
+- `--undoable` を付けると、コードが失敗したときは開いているシーンが実行前の状態に戻ります。成功したときは、シーンへの変更をすべて Undo 1 回で戻せます
 
 有効化されている場合、動的コード実行はUnity Editorプロセスの権限で実行され、Unity API、.NET API、プロジェクトのアセンブリを利用できます。AIエージェントに任意のC#コードを実行させたくない場合は、Tool Settingsのトグルでこのツールを無効化してください。
 ```text
@@ -158,7 +180,7 @@ Unity Editor内で動的にC#コードを実行します。
 
 ## PlayMode 自動テスト系ツール
 
-### 14. simulate-mouse-ui - PlayMode UI要素のマウス操作シミュレーション
+### 15. simulate-mouse-ui - PlayMode UI要素のマウス操作シミュレーション
 PlayMode中のUI要素に対してマウスクリック・長押し・ドラッグをシミュレーションします。EventSystemとExecuteEventsを使ってポインタイベントを直接ディスパッチするため、旧Input System・新Input Systemの両方に依存せず動作します。ゲームロジックがInput Systemを直接読み取る場合（例：`Mouse.current.leftButton.wasPressedThisFrame`）は、`simulate-mouse-input` を使用してください。
 
 6つのアクションに対応: Click、LongPress、Drag（ワンショット）、DragStart/DragMove/DragEnd（分割ドラッグ）。Click・LongPress・ドラッグは、注釈の座標で UI Toolkit のコントロールにも届きます（EventSystem は不要）。
@@ -175,7 +197,7 @@ PlayMode中のUI要素に対してマウスクリック・長押し・ドラッ�
 ```
 https://github.com/user-attachments/assets/c7ee9103-c282-4f90-8b01-64bb17400f3e
 
-### 15. simulate-mouse-input - Input System経由のPlayModeマウス入力シミュレーション
+### 16. simulate-mouse-input - Input System経由のPlayModeマウス入力シミュレーション
 Input System経由でPlayMode中のマウス入力をシミュレーションします。ボタンクリック、マウスデルタ、スクロールホイールを`Mouse.current`に直接注入します。EventSystemのポインタイベントを発火する`simulate-mouse-ui`と異なり、`Mouse.current`を直接読み取るゲームロジック向けのツールです。このツールは Input System パッケージ導入時のみ利用可能で、Player SettingsのActive Input Handlingを`Input System Package (New)`または`Both`に設定する必要があります。
 
 5つのアクションに対応: Click、LongPress、MoveDelta、SmoothDelta、Scroll
@@ -192,7 +214,7 @@ Input System経由でPlayMode中のマウス入力をシミュレーションし
 → simulate-mouse-input (Action: SmoothDelta, DeltaX: 300, DeltaY: 0, Duration: 0.5)
 ```
 
-### 16. simulate-keyboard - PlayModeでのキーボード入力シミュレーション
+### 17. simulate-keyboard - PlayModeでのキーボード入力シミュレーション
 Input System経由でPlayMode中のキーボード入力をシミュレーションします。単発のキータップ、長押し、複数キーの同時押し（例：Shift+Wでスプリント）に対応しています。このツールは Input System パッケージ導入時のみ利用可能で、Player SettingsのActive Input Handlingを `Input System Package (New)` または `Both` に設定する必要があります。ゲームコードがInput System API（例: `Keyboard.current[Key.W].isPressed`）で入力を読み取っている必要があり、レガシーの `Input.GetKey()` には対応していません。
 
 3つのアクションに対応: Press（ワンショットタップまたは時間指定ホールド）、KeyDown（キーを押し続ける）、KeyUp（押下中のキーを解放）。`Keyboard.current.spaceKey.wasPressedThisFrame` のような立ち上がり検出には Press を使います。KeyDown は最初の押下エッジを1回だけ発行し、その後は押下状態を保つだけなので、意図的にキーを保持したい場合だけ KeyDown/KeyUp を使います。
@@ -219,7 +241,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-windows-e2e.ps
 ## Editor 状態確認ツール
 
 ### 18. status - Editor がコマンドを受けられるか確認
-Tuanjie が起動中・コンパイル中・処理中・終了している可能性があるときは、コマンドを送る前に `tloop status` を使います。副作用なしで応答し、`State` 欄に状態を 1 つだけ返します: `Busy`（tloop のコマンドが実行枠を持っている）、`Starting`、`MainThreadBlocked`（main thread が 5 秒以上動いていない。多くはモーダルダイアログ）、`Compiling`、`ImportingAssets`、`Ready`（exit code 0 になる唯一の状態）、`NotResponding`、`ServerUnavailable`、`NotRunning`、`Unreachable`。
+Unity が起動中・コンパイル中・処理中・終了している可能性があるときは、コマンドを送る前に `tloop status` を使います。副作用なしで応答し、`State` 欄に状態を 1 つだけ返します: `Busy`（tloop のコマンドが実行枠を持っている。他のコマンドはその終了を待つ）、`Starting`、`MainThreadBlocked`（main thread が 5 秒以上動いていない。多くはモーダルダイアログ）、`Compiling`、`ImportingAssets`、`Ready`（exit code 0 になる唯一の状態）、`NotResponding`、`ServerUnavailable`、`NotRunning`、`Unreachable`。
 
 main thread がブロックされている間に送ったコマンドは、その解除を待ちます。コマンドのコードがまだ 1 行も動いていない状態で停止が 30 秒に達すると、Tuanjie は待機をやめてコマンドの実行枠を解放し、コマンドは `MAIN_THREAD_BLOCKED` と停止秒数を返して失敗します。何も実行されていないので、ブロックが解けた後に送り直しても安全です。このパッケージが pin する project runner は、専用のエラーコードと案内を表示します。コマンド自身のコードが main thread をブロックしている場合は止めません。代わりに CLI が 60 秒ごとに stderr へ停止の通知を出し、5 分で `UNITY_EDITOR_UNRESPONSIVE` を返して諦めます。ただし `execute-dynamic-code` は例外で、スニペットが main thread を塞いでいる間は打ち切りません。
 

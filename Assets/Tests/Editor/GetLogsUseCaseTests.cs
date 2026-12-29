@@ -1,13 +1,16 @@
 using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 using io.github.hatayama.UnityCliLoop.FirstPartyTools;
+using io.github.hatayama.UnityCliLoop.ToolContracts;
 
 namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 {
@@ -21,6 +24,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
     {
         private GetLogsUseCase _useCase;
         private CancellationTokenSource _cancellationTokenSource;
+        private StackTraceLogType _originalLogStackTraceType;
 
         [SetUp]
         public void SetUp()
@@ -31,11 +35,15 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             // Clean setup for each test
             _useCase = new GetLogsUseCase(new LogRetrievalService(), new LogFilteringService());
             _cancellationTokenSource = new CancellationTokenSource();
+            // tloop run-tests turns the stack traces of plain logs off by default, and some of these tests search them.
+            _originalLogStackTraceType = UnityEngine.Application.GetStackTraceLogType(LogType.Log);
+            UnityEngine.Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.ScriptOnly);
         }
 
         [TearDown]
         public void TearDown()
         {
+            UnityEngine.Application.SetStackTraceLogType(LogType.Log, _originalLogStackTraceType);
             _cancellationTokenSource?.Dispose();
         }
 
@@ -50,12 +58,12 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             // Arrange
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.All,
+                LogType = ConsoleLogTypeFilter.All,
                 MaxCount = 100,
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result, "Response should not be null");
@@ -86,12 +94,12 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.Log,
+                LogType = ConsoleLogTypeFilter.Log,
                 MaxCount = 100,
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result);
@@ -113,7 +121,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         /// Verifies that lowercase error log type is handled as Error.
         /// </summary>
         [Test]
-        public async Task ExecuteAsync_WithLowercaseErrorLogType_FiltersOnlyErrors()
+        public async Task Tool_WithLowercaseErrorLogType_FiltersOnlyErrors()
         {
             // Arrange
             string uniqueTestId = Guid.NewGuid().ToString("N")[..8];
@@ -129,17 +137,15 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             Debug.LogWarning(warningMessage);
             Debug.Log(logMessage);
 
-            GetLogsSchema schema = new()
-            {
-                LogType = "error",
-                MaxCount = 100,
-            };
+            JObject parameters = new() { ["LogType"] = "error" };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result =
+                (GetLogsResponse)await new GetLogsTool().ExecuteAsync(parameters, _cancellationTokenSource.Token);
 
             // Assert
             Assert.IsNotNull(result);
+            Assert.AreEqual(UnityCliLoopLogType.Error, result.LogType);
             Assert.IsNotNull(result.Logs);
             Assert.Greater(result.Logs.Length, 0, "Expected at least one log for lowercase error filter");
             Assert.IsTrue(result.Logs.All(log => log.Type == UnityCliLoopLogType.Error),
@@ -170,12 +176,12 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.Error,
+                LogType = ConsoleLogTypeFilter.Error,
                 MaxCount = 100,
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result);
@@ -213,12 +219,12 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.Error,
+                LogType = ConsoleLogTypeFilter.Error,
                 MaxCount = 100,
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result);
@@ -254,12 +260,12 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.Error,
+                LogType = ConsoleLogTypeFilter.Error,
                 MaxCount = 100,
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result);
@@ -293,12 +299,12 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.Warning,
+                LogType = ConsoleLogTypeFilter.Warning,
                 MaxCount = 100,
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result);
@@ -324,14 +330,14 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.All,
+                LogType = ConsoleLogTypeFilter.All,
                 SearchText = "XYZ123",
                 UseRegex = false,
                 MaxCount = 100,
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result);
@@ -362,14 +368,14 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.All,
+                LogType = ConsoleLogTypeFilter.All,
                 SearchText = @"Test\d+",
                 UseRegex = true,
                 MaxCount = 100,
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result);
@@ -401,13 +407,13 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             // Test with StackTrace included
             GetLogsSchema schemaWithStack = new()
             {
-                LogType = UnityCliLoopLogType.Error,
+                LogType = ConsoleLogTypeFilter.Error,
                 IncludeStackTrace = true,
                 MaxCount = 10,
             };
 
             // Act
-            GetLogsResponse resultWithStack = await _useCase.ExecuteAsync(schemaWithStack, _cancellationTokenSource.Token);
+            GetLogsResponse resultWithStack = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schemaWithStack, _cancellationTokenSource.Token));
 
             // Assert - With stack trace
             Assert.IsNotNull(resultWithStack);
@@ -424,13 +430,13 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             // Test without StackTrace
             GetLogsSchema schemaWithoutStack = new()
             {
-                LogType = UnityCliLoopLogType.Error,
+                LogType = ConsoleLogTypeFilter.Error,
                 IncludeStackTrace = false,
                 MaxCount = 10,
             };
 
             // Act
-            GetLogsResponse resultWithoutStack = await _useCase.ExecuteAsync(schemaWithoutStack, _cancellationTokenSource.Token);
+            GetLogsResponse resultWithoutStack = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schemaWithoutStack, _cancellationTokenSource.Token));
 
             // Assert - Without stack trace
             Assert.IsNotNull(resultWithoutStack);
@@ -461,37 +467,185 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             Assert.That(result.DisplayedCount, Is.EqualTo(3));
         }
 
+        /// <summary>
+        /// Verifies a limit leaves the newest logs that were asked for, and that TotalCount still counts all of them
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_WithMoreLogsThanMaxCount_ShowsTheNewestAndCountsAll()
+        {
+            ConsoleUtility.ClearConsole();
+            Debug.LogWarning("oldest");
+            Debug.LogWarning("middle");
+            Debug.Log("of another type");
+            Debug.LogWarning("newest");
+            Debug.Log("of another type");
+
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(
+                new GetLogsSchema { LogType = ConsoleLogTypeFilter.Warning, MaxCount = 2 }, _cancellationTokenSource.Token));
+
+            Assert.That(result.Logs.Select(log => log.Message), Is.EqualTo(new[] { "newest", "middle" }));
+            Assert.That(result.DisplayedCount, Is.EqualTo(2));
+            Assert.That(result.TotalCount, Is.EqualTo(3));
+        }
+
+        /// <summary>
+        /// Verifies a plain log written inside an assertion method is found as an error by its stack trace, and that a message
+        /// that only names such a method is not
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_WithErrorLogType_FindsLogsOfAnAssertionMethodByTheirStackTrace()
+        {
+            string message = $"Assertion_{Guid.NewGuid().ToString("N")[..8]}";
+            OtherDebug.Assert(message);
+            Debug.Log($"{message} was not written by Debug:Assert");
+
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(
+                new GetLogsSchema { LogType = ConsoleLogTypeFilter.Error, SearchText = message }, _cancellationTokenSource.Token));
+
+            Assert.That(result.Logs.Select(log => $"{log.Type}: {log.Message}"), Is.EqualTo(new[] { $"Error: {message}" }));
+        }
+
+        /// <summary>
+        /// Verifies the stack traces are searched only when asked for, and as texts of their own: ^ and $ are the start and the
+        /// end of a stack trace, not of the entry it shares with the message
+        /// </summary>
+        [TestCase("debug:log (object)", false, false, 0)]
+        [TestCase("debug:log (object)", false, true, 1)]
+        [TestCase("^UnityEngine\\.Debug:Log", true, false, 0)]
+        [TestCase("^UnityEngine\\.Debug:Log", true, true, 1)]
+        [TestCase("^message\\n", true, true, 0)]
+        [TestCase("\\)$", true, true, 1)]
+        public async Task ExecuteAsync_WithSearchInStackTrace_SearchesItAsATextOfItsOwn(
+            string searchText,
+            bool useRegex,
+            bool searchInStackTrace,
+            int expectedCount)
+        {
+            ConsoleUtility.ClearConsole();
+            Debug.Log("message");
+
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(
+                new GetLogsSchema { SearchText = searchText, UseRegex = useRegex, SearchInStackTrace = searchInStackTrace },
+                _cancellationTokenSource.Token));
+
+            Assert.That(result.TotalCount, Is.EqualTo(expectedCount));
+        }
+
+        /// <summary>
+        /// Verifies a pattern that matches empty text does not find a log by the stack trace it does not have
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_WithSearchInStackTrace_DoesNotMatchAMissingOne()
+        {
+            ConsoleUtility.ClearConsole();
+            UnityEngine.Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            Debug.Log("message");
+
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(
+                new GetLogsSchema { SearchText = "^$", UseRegex = true, SearchInStackTrace = true },
+                _cancellationTokenSource.Token));
+
+            Assert.That(result.TotalCount, Is.Zero);
+        }
+
+        #endregion
+
+        #region Reading On From A Position
+
+        /// <summary>
+        /// Verifies the position of an answer leads to later logs only, and that older ones are not counted
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_WithThePositionOfAnEarlierAnswer_ReturnsOnlyLaterLogs()
+        {
+            Debug.Log("before");
+            GetLogsResponse earlier = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(new GetLogsSchema(), _cancellationTokenSource.Token));
+
+            Debug.Log("after 1");
+            Debug.Log("after 2");
+            GetLogsResponse later = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(
+                new GetLogsSchema { After = earlier.Next }, _cancellationTokenSource.Token));
+
+            Assert.That(later.Logs.Select(log => log.Message), Is.EqualTo(new[] { "after 2", "after 1" }));
+            Assert.That(later.TotalCount, Is.EqualTo(2));
+            Assert.That(later.Message, Is.Null);
+        }
+
+        /// <summary>
+        /// Verifies the position lies behind the newest log also when the answer left that log out
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_WithThePositionOfAFilteredAnswer_DoesNotReturnTheLogsItLeftOut()
+        {
+            Debug.LogWarning("found");
+            Debug.Log("left out");
+            GetLogsResponse earlier = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(
+                new GetLogsSchema { LogType = ConsoleLogTypeFilter.Warning, MaxCount = 1 }, _cancellationTokenSource.Token));
+
+            GetLogsResponse later = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(
+                new GetLogsSchema { After = earlier.Next }, _cancellationTokenSource.Token));
+
+            Assert.That(later.Logs, Is.Empty);
+            Assert.That(later.Message, Is.Null);
+        }
+
+        /// <summary>
+        /// Verifies the other options choose among the later logs
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_WithAPositionAndFilters_ReturnsTheLaterLogsThatFit()
+        {
+            Debug.LogWarning("wanted before");
+            GetLogsResponse earlier = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(new GetLogsSchema(), _cancellationTokenSource.Token));
+
+            Debug.LogWarning("wanted after");
+            Debug.LogWarning("other text");
+            Debug.Log("wanted, but of another type");
+            GetLogsResponse later = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(
+                new GetLogsSchema { After = earlier.Next, LogType = ConsoleLogTypeFilter.Warning, SearchText = "wanted" },
+                _cancellationTokenSource.Token));
+
+            Assert.That(later.Logs.Select(log => log.Message), Is.EqualTo(new[] { "wanted after" }));
+        }
+
+        /// <summary>
+        /// Verifies a log that comes again right after a clear is returned, and that the answer says the Console was cleared
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_WithAPositionFromBeforeAClear_ReturnsAllLogsAndSaysSo()
+        {
+            GetLogsResponse answer = null;
+            // One line for both logs, because its number would tell them apart.
+            for (int i = 0; i < 2; i++)
+            {
+                ConsoleUtility.ClearConsole();
+                Debug.Log("the same log");
+                answer = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(
+                    new GetLogsSchema { After = answer?.Next }, _cancellationTokenSource.Token));
+            }
+
+            Assert.That(answer.Logs.Select(log => log.Message), Is.EqualTo(new[] { "the same log" }));
+            Assert.That(answer.Message, Does.Contain("no longer holds the logs up to that position"));
+        }
+
+        /// <summary>
+        /// Verifies text that is no position is refused with the place it has to come from
+        /// </summary>
+        [TestCase("")]
+        [TestCase("5")]
+        public void ExecuteAsync_WithTextThatIsNoPosition_RefusesIt(string after)
+        {
+            UnityCliLoopToolParameterValidationException exception =
+                Assert.Throws<UnityCliLoopToolParameterValidationException>(
+                    () => _useCase.ExecuteAsync(new GetLogsSchema { After = after }, _cancellationTokenSource.Token));
+
+            Assert.That(exception.Message, Does.Contain("--after must be the Next value of an earlier get-logs answer"));
+            Assert.That(exception.Message, Does.Contain($"but was '{after}'"));
+        }
+
         #endregion
 
         #region Boundary Value Tests
-
-        /// <summary>
-        /// Verifies behavior with MaxCount = 0
-        /// </summary>
-        [Test]
-        public async Task ExecuteAsync_WithZeroMaxCount_ReturnsEmptyResult()
-        {
-            // Arrange
-            Debug.Log("Test Log");
-            Debug.LogWarning("Test Warning");
-
-            GetLogsSchema schema = new()
-            {
-                LogType = UnityCliLoopLogType.All,
-                MaxCount = 0,
-            };
-
-            // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
-
-            // Assert
-            Assert.IsNotNull(result);
-            Assert.IsNotNull(result.Logs);
-            Assert.AreEqual(0, result.DisplayedCount, "DisplayedCount should be 0 when MaxCount is 0");
-            Assert.AreEqual(0, result.Logs.Length, "No logs should be returned when MaxCount is 0");
-            // TotalCount might still be > 0 as it represents available logs
-            Assert.GreaterOrEqual(result.TotalCount, 0, "TotalCount should still show available logs");
-        }
 
         /// <summary>
         /// Verifies behavior with MaxCount = 1
@@ -506,12 +660,12 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.All,
+                LogType = ConsoleLogTypeFilter.All,
                 MaxCount = 1,
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result);
@@ -535,12 +689,12 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.All,
+                LogType = ConsoleLogTypeFilter.All,
                 MaxCount = int.MaxValue,
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result);
@@ -552,23 +706,20 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         }
 
         /// <summary>
-        /// Verifies fail-fast behavior with negative MaxCount
+        /// Verifies a limit that leaves no log to show is refused, and that the message names the option and the value
         /// </summary>
-        [Test]
-        public void ExecuteAsync_WithNegativeMaxCount_ThrowsArgumentOutOfRangeException()
+        [TestCase(0)]
+        [TestCase(-5)]
+        public void ExecuteAsync_WithMaxCountBelowOne_RefusesTheValue(int maxCount)
         {
-            // Arrange
-            GetLogsSchema schema = new()
-            {
-                LogType = UnityCliLoopLogType.All,
-                MaxCount = -1,
-            };
+            GetLogsSchema schema = new() { MaxCount = maxCount };
 
-            // Act & Assert
-            Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
-            {
-                await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
-            });
+            UnityCliLoopToolParameterValidationException exception =
+                Assert.Throws<UnityCliLoopToolParameterValidationException>(
+                    () => _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
+
+            Assert.That(exception.Message, Does.Contain("--max-count"));
+            Assert.That(exception.Message, Does.EndWith($"but was {maxCount}."));
         }
 
         #endregion
@@ -591,26 +742,45 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         }
 
         /// <summary>
-        /// Verifies behavior with invalid LogType
+        /// Verifies an unknown log type is refused with the valid values instead of answering with no entries
+        /// </summary>
+        [TestCase("Exception")]
+        [TestCase("Errors")]
+        [TestCase("Bogus")]
+        public void Tool_WithUnknownLogType_RefusesTheValueAndListsTheValidOnes(string logType)
+        {
+            GetLogsTool tool = new();
+            JObject parameters = new() { ["LogType"] = logType };
+
+            UnityCliLoopToolParameterValidationException exception =
+                Assert.ThrowsAsync<UnityCliLoopToolParameterValidationException>(
+                    () => tool.ExecuteAsync(parameters, _cancellationTokenSource.Token));
+
+            Assert.That(exception.Message, Does.Contain(logType));
+            Assert.That(exception.Message, Does.Contain("Error, Warning, Log, All"));
+        }
+
+        /// <summary>
+        /// Verifies the tool publishes the valid log types, which is what lets the CLI refuse any other value
         /// </summary>
         [Test]
-        public async Task ExecuteAsync_WithInvalidLogType_HandlesGracefully()
+        public void Tool_ParameterSchema_ListsTheValidLogTypes()
         {
-            // Arrange
-            GetLogsSchema schema = new()
-            {
-                LogType = "InvalidType",
-                MaxCount = 10,
-            };
+            ParameterInfo logType = new GetLogsTool().ParameterSchema.Properties["LogType"];
 
-            // Act
-            // Should not throw, but handle gracefully
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            Assert.That(logType.Enum, Is.EqualTo(new[] { "Error", "Warning", "Log", "All" }));
+            Assert.That(logType.DefaultValue.ToString(), Is.EqualTo("All"));
+        }
 
-            // Assert
-            Assert.IsNotNull(result, "Should return a result even with invalid LogType");
-            Assert.IsNotNull(result.Logs, "Logs array should not be null");
-            // Invalid type might be treated as None or All depending on implementation
+        /// <summary>
+        /// Verifies the console reader refuses an unknown log type instead of reading it as plain logs
+        /// </summary>
+        [Test]
+        public void GetLogs_WithUnknownLogType_ThrowsArgumentException()
+        {
+            LogRetrievalService service = new();
+
+            Assert.Throws<ArgumentException>(() => service.GetLogs("Exception"));
         }
 
         /// <summary>
@@ -622,7 +792,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             // Arrange
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.All,
+                LogType = ConsoleLogTypeFilter.All,
                 MaxCount = 100,
             };
             
@@ -638,27 +808,32 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         }
 
         /// <summary>
-        /// Verifies behavior with invalid regex pattern
+        /// Verifies a pattern that cannot be parsed is refused with the reason of the parser
         /// </summary>
         [Test]
-        public void ExecuteAsync_WithInvalidRegexPattern_ThrowsArgumentException()
+        public void ExecuteAsync_WithInvalidRegexPattern_RefusesItWithTheReason()
         {
-            // Arrange
-            Debug.Log("Test Log");
+            GetLogsSchema schema = new() { SearchText = "[", UseRegex = true };
 
-            GetLogsSchema schema = new()
-            {
-                LogType = UnityCliLoopLogType.All,
-                SearchText = "[invalid(regex",  // Invalid regex pattern
-                UseRegex = true,
-                MaxCount = 10,
-            };
+            UnityCliLoopToolParameterValidationException exception =
+                Assert.Throws<UnityCliLoopToolParameterValidationException>(
+                    () => _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
-            // Act & Assert
-            Assert.ThrowsAsync<ArgumentException>(async () =>
-            {
-                await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
-            });
+            Assert.That(exception.Message, Does.Contain("--search-text"));
+            Assert.That(exception.Message, Does.Contain("Unterminated [] set"));
+        }
+
+        /// <summary>
+        /// Verifies text that is no valid pattern is still searched for when no regular expression was asked for
+        /// </summary>
+        [Test]
+        public async Task ExecuteAsync_WithBracketAsPlainText_SearchesForIt()
+        {
+            GetLogsSchema schema = new() { SearchText = "[", UseRegex = false };
+
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
+
+            Assert.That(result.SearchText, Is.EqualTo("["));
         }
 
         #endregion
@@ -684,7 +859,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             GetLogsSchema schema = new()
             {
-                LogType = UnityCliLoopLogType.Error,
+                LogType = ConsoleLogTypeFilter.Error,
                 SearchText = "failed",
                 UseRegex = false,
                 SearchInStackTrace = false,
@@ -693,7 +868,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             };
 
             // Act
-            GetLogsResponse result = await _useCase.ExecuteAsync(schema, _cancellationTokenSource.Token);
+            GetLogsResponse result = await UncanceledAwaits.AwaitValueAsync(_useCase.ExecuteAsync(schema, _cancellationTokenSource.Token));
 
             // Assert
             Assert.IsNotNull(result);
@@ -746,6 +921,19 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         #endregion
 
         /// <summary>
+        /// Ends with the name of Unity's own class, so that a log written by its assertion looks like one of Unity's.
+        /// </summary>
+        private static class OtherDebug
+        {
+            // Without this, the method can be missing in the stack trace.
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            internal static void Assert(string message)
+            {
+                Debug.Log(message);
+            }
+        }
+
+        /// <summary>
         /// Console that always holds the given logs, so a test does not depend on what else was logged.
         /// </summary>
         private sealed class FixedConsoleLogService : IUnityCliLoopConsoleLogService
@@ -762,13 +950,16 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
                 return new UnityCliLoopConsoleLogResult(_entries, _entries.Length);
             }
 
-            public UnityCliLoopConsoleLogResult GetLogsWithSearch(
+            public UnityCliLoopConsoleLogReading GetLogsAfter(
+                ConsoleLogPosition position,
                 string logType,
                 string searchText,
                 bool useRegex,
-                bool searchInStackTrace)
+                bool searchInStackTrace,
+                int maxCount)
             {
-                return GetLogs(logType);
+                ConsoleLogPosition next = ConsoleLogPosition.AtEndOf(_entries.Length, 0, _ => string.Empty);
+                return new UnityCliLoopConsoleLogReading(_entries, _entries.Length, next, isPositionLost: false);
             }
         }
     }

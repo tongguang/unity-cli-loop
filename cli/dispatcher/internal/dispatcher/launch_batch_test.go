@@ -58,7 +58,7 @@ func TestRunLaunchBatchRejectsRunningGuiEditorWithoutRestart(t *testing.T) {
 		focusCalls++
 		return nil
 	}
-	deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule) error {
+	deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule, clicore.EditorLookup) error {
 		return nil
 	}
 
@@ -119,7 +119,7 @@ func TestRunLaunchBatchDoesNotFocusFreshEditor(t *testing.T) {
 	deps.waitForUnityStartupMarker = func(context.Context, string, time.Duration, time.Duration) error {
 		return nil
 	}
-	deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule) error {
+	deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule, clicore.EditorLookup) error {
 		return nil
 	}
 	deps.focusUnityProcess = func(context.Context, int) error {
@@ -161,7 +161,7 @@ func TestRunLaunchReusesRunningBatchEditorWithoutFocus(t *testing.T) {
 		focusCalls++
 		return nil
 	}
-	deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule) error {
+	deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule, clicore.EditorLookup) error {
 		return nil
 	}
 
@@ -207,7 +207,7 @@ func TestRunLaunchReusingEditorWordsMessageForEditorAndRequestedMode(t *testing.
 			deps.findRunningUnityProcess = func(context.Context, string) (*clicore.UnityProcess, error) {
 				return &clicore.UnityProcess{Pid: 111, Batch: testCase.reusedBatch}, nil
 			}
-			deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule) error {
+			deps.waitForToolReadiness = func(context.Context, string, time.Duration, clicore.DialogFinder, clicore.DialogLookSchedule, clicore.EditorLookup) error {
 				return nil
 			}
 

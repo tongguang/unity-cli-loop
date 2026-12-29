@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 
 using io.github.hatayama.UnityCliLoop.Application;
 using io.github.hatayama.UnityCliLoop.Domain;
+using io.github.hatayama.UnityCliLoop.FirstPartyTools;
 using io.github.hatayama.UnityCliLoop.Infrastructure;
 using io.github.hatayama.UnityCliLoop.ToolContracts;
 using ApplicationRegistrar = io.github.hatayama.UnityCliLoop.Application.UnityCliLoopToolRegistrar;
@@ -79,14 +80,17 @@ namespace io.github.hatayama.UnityCliLoop.CompositionRoot
             EditorDialogTracker dialogTracker = new();
             new EditorDialogEventsSubscriber(dialogTracker).Subscribe();
             ToolCatalogCachePublisher toolCatalogCachePublisher = ToolCatalogCachePublisher.CreateForEditor();
-            UnityCliLoopBridgeServerInstanceFactory serverFactory = new(
+            UnityCliLoopBridgeServerInstanceFactory bridgeServerFactory = new(
                 domainReloadDetectionService,
                 toolRegistrarService,
                 executionActivity,
                 dialogTracker,
                 toolCatalogCachePublisher);
+            ToolResettingServerInstanceFactory serverFactory = new(
+                bridgeServerFactory,
+                FirstPartyToolsEditorStartup.ResetServerScopedServices);
             UnityCliLoopServerLifecycleRegistryService lifecycleRegistry = new();
-            lifecycleRegistry.RegisterSource(serverFactory);
+            lifecycleRegistry.RegisterSource(bridgeServerFactory);
             UnityCliLoopServerStartupService serverStartupService = new(
                 serverFactory,
                 sessionFlagsRepository);
@@ -138,7 +142,8 @@ namespace io.github.hatayama.UnityCliLoop.CompositionRoot
                 cliSetupApplicationService,
                 toolSettingsUseCase,
                 skillSetupUseCase,
-                thirdPartyToolMigrationUseCase);
+                thirdPartyToolMigrationUseCase,
+                executionActivity);
         }
     }
 
@@ -154,7 +159,8 @@ namespace io.github.hatayama.UnityCliLoop.CompositionRoot
             CliSetupApplicationService cliSetupApplicationService,
             ToolSettingsUseCase toolSettingsUseCase,
             SkillSetupUseCase skillSetupUseCase,
-            ThirdPartyToolMigrationUseCase thirdPartyToolMigrationUseCase)
+            ThirdPartyToolMigrationUseCase thirdPartyToolMigrationUseCase,
+            EditorExecutionActivity executionActivity)
         {
             DomainReloadDetectionService = domainReloadDetectionService;
             EditorSettingsPort = editorSettingsPort;
@@ -166,6 +172,7 @@ namespace io.github.hatayama.UnityCliLoop.CompositionRoot
             ToolSettingsUseCase = toolSettingsUseCase;
             SkillSetupUseCase = skillSetupUseCase;
             ThirdPartyToolMigrationUseCase = thirdPartyToolMigrationUseCase;
+            ExecutionActivity = executionActivity;
         }
 
         internal IDomainReloadDetectionService DomainReloadDetectionService { get; }
@@ -178,5 +185,6 @@ namespace io.github.hatayama.UnityCliLoop.CompositionRoot
         internal ToolSettingsUseCase ToolSettingsUseCase { get; }
         internal SkillSetupUseCase SkillSetupUseCase { get; }
         internal ThirdPartyToolMigrationUseCase ThirdPartyToolMigrationUseCase { get; }
+        internal EditorExecutionActivity ExecutionActivity { get; }
     }
 }

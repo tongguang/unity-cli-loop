@@ -114,8 +114,11 @@ func logPlainToolRequestFailed(
 // serverBusyHolder is what a busy answer's data says about the request holding the command slot.
 type serverBusyHolder struct {
 	RunningToolName                string   `json:"runningToolName"`
+	RequestedToolName              string   `json:"requestedToolName"`
+	RunningToolElapsedSeconds      *float64 `json:"runningToolElapsedSeconds"`
 	RunningToolPhase               string   `json:"runningToolPhase"`
 	SecondsSinceLastMainThreadTick *float64 `json:"secondsSinceLastMainThreadTick"`
+	IsCompileHeldUntilPlayModeEnds bool     `json:"isCompileHeldUntilPlayModeEnds"`
 }
 
 // decodeServerBusyHolder reads the slot holder from a busy answer's data. It reports false for any
@@ -170,7 +173,7 @@ func paramArrayLengths(params map[string]any) map[string]int {
 	lengths := map[string]int{}
 	for key, value := range params {
 		switch array := value.(type) {
-		case []any:
+		case []json.RawMessage:
 			lengths[key] = len(array)
 		case []string:
 			lengths[key] = len(array)

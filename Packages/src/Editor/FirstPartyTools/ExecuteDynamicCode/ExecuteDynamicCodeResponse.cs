@@ -12,9 +12,17 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
     /// </summary>
     public class ExecuteDynamicCodeResponse : UnityCliLoopToolResponse, IUnityCliLoopTimingResponse
     {
-        /// <summary>Execution result</summary>
-        public string Result { get; set; }
-        
+        /// <summary>
+        /// The returned value: JSON (a JToken) when it is structured, otherwise its text.
+        /// </summary>
+        public object Result { get; set; }
+
+        /// <summary>What Result leaves out of the returned value.</summary>
+        public string ResultOmitted { get; set; }
+
+        /// <summary>What became of the changes the snippet made in the open scenes.</summary>
+        public string SceneChanges { get; set; }
+
         /// <summary>Log messages</summary>
         public List<string> Logs { get; set; } = new();
 
@@ -97,6 +105,16 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         public bool ShouldSerializeTimings()
         {
             return EmitTimingsInJsonResponse && Timings != null && Timings.Count > 0;
+        }
+
+        public bool ShouldSerializeResultOmitted()
+        {
+            return !string.IsNullOrEmpty(ResultOmitted);
+        }
+
+        public bool ShouldSerializeSceneChanges()
+        {
+            return !string.IsNullOrEmpty(SceneChanges);
         }
 
         public bool ShouldSerializePartialResults()

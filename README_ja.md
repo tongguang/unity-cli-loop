@@ -94,6 +94,7 @@ tloop status
 ```sh
 tloop compile
 tloop get-logs --max-count 10
+tloop run-tests --list-only --filter-type category --filter-value Smoke
 tloop run-tests --filter-type class --filter-value YourTestClass
 tloop screenshot
 tloop execute-dynamic-code --code 'using UnityEngine; Debug.Log("Hello from tloop!");'
@@ -107,12 +108,15 @@ tloop execute-dynamic-code --code 'using UnityEngine; Debug.Log("Hello from tloo
 | コンパイル、オフラインコンパイルチェック | `compile`、`compile-check` |
 | テストと Console | `run-tests`、`get-logs`、`clear-console` |
 | hot reload | `hot-reload` |
+| Play Mode のフレーム時間とメモリ割り当て | `profile`、`profile --lines クラス名.メソッド名`、`profile --compare` |
 | シーンとオブジェクト | `get-hierarchy`、`find-game-objects` |
 | 任意の C# の実行 | `execute-dynamic-code` |
 | ウィンドウ、スクリーンショット、録画 | `focus-window`、`screenshot`、`record-video` |
 | Game View と Device Simulator | `set-game-view-size`、`game-view-mode` |
 | PlayMode と入力 | `control-play-mode`、`simulate-keyboard`、`simulate-mouse-input`、`simulate-mouse-ui` |
 | ソース上の一時停止と変数のウォッチ | `enable-pause-point`、`await-pause-point`、`enable-watch`、`get-watch-values` |
+
+ログは前回の `Next` を `tloop get-logs --after` に渡すと続きだけ読めます。`get-hierarchy` と `find-game-objects` は `--prefab-path` でプレハブを開かずに調べられます。
 
 `tloop list` で現在のプロジェクトで使える全コマンドを、`tloop <command> --help` で引数を確認できます。入力シミュレーションには Input System パッケージが必要です。Linux とバッチモードでは `focus-window` を使えません。
 
@@ -189,7 +193,7 @@ AI ツールがサンドボックス内でコマンドを実行している場�
 
 ## 拡張とドキュメント
 
-- [カスタムツール](Packages/src/Documentation~/custom-tools.md)：C# で独自の tloop コマンドを作り、skill を添える方法です。アセンブリと拡張 API の名前は上流と同じなので、既存のカスタムツールを移行しやすくなっています。
+- [カスタムツール](Packages/src/Documentation~/custom-tools.md)：C# の静的メソッド一つで独自の tloop コマンドを作り、skill を添える方法です。アセンブリと拡張 API の名前は上流と同じなので、既存のカスタムツールを移行しやすくなっています。
 - [Tuanjie 互換性メモ](docs/tuanjie-compatibility.md)：検証の詳細、Editor の探索ルール、`uloop` との分離方法。
 - [Project runner pin](docs/project-runner-pin.md)：`tloop` がプロジェクトに合った project runner のバージョンを選ぶ仕組み。
 - [パッケージのリリース手順](docs/unity-package-release.md)

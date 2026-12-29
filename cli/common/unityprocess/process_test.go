@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// Verifies macOS Unity process matching extracts project paths and skips batchmode workers,
+// Verifies macOS Unity process matching extracts project paths,
 // using the argv shape a process's sysctl read produces.
 func TestMatchMacUnityProcessExtractsProjectPath(t *testing.T) {
 	editorProcess, matched := matchMacUnityProcess(
@@ -20,13 +20,6 @@ func TestMatchMacUnityProcessExtractsProjectPath(t *testing.T) {
 	}
 	if editorProcess.Pid != 123 || editorProcess.projectPath != "/Users/<USER_NAME>/My Project" {
 		t.Fatalf("editor process mismatch: %#v", editorProcess)
-	}
-
-	_, batchmodeMatched := matchMacUnityProcess(
-		456,
-		[]string{macEditorForTest, "-batchmode", "-projectPath", "/Users/<USER_NAME>/Batch"})
-	if batchmodeMatched {
-		t.Fatal("expected a -batchmode process to be skipped")
 	}
 
 	unquotedProcess, unquotedMatched := matchMacUnityProcess(
@@ -98,13 +91,12 @@ func buildProcArgs2Fixture(t *testing.T, execPath string, argv []string) []byte 
 	return buf
 }
 
-// Verifies Windows Unity process parsing decodes Base64 command lines, extracts project paths, and skips batchmode workers.
+// Verifies Windows Unity process parsing decodes Base64 command lines and extracts project paths.
 func TestParseWindowsUnityProcessesExtractsProjectPath(t *testing.T) {
 	encode := func(commandLine string) string {
 		return base64.StdEncoding.EncodeToString([]byte(commandLine))
 	}
-	output := "123|" + encode(`C:\Program Files\Unity\Hub\Editor\6000.0.0f1\Editor\Tuanjie.exe -projectPath "C:\Users\<USER_NAME>\My Project" -useHub`) + "\r\n" +
-		"456|" + encode(`C:\Program Files\Unity\Hub\Editor\6000.0.0f1\Editor\Tuanjie.exe -batchmode -projectPath "C:\Users\<USER_NAME>\Batch"`) + "\r\n"
+	output := "123|" + encode(`C:\Program Files\Tuanjie\Hub\Editor\6000.0.0f1\Editor\Tuanjie.exe -projectPath "C:\Users\<USER_NAME>\My Project" -useHub`) + "\r\n"
 
 	processes := parseWindowsUnityProcesses(output)
 
@@ -130,7 +122,7 @@ func TestParseWindowsUnityProcessesKeepsAnEditorWithoutProjectPathUnidentified(t
 // Verifies non-ASCII project paths survive the PowerShell boundary because command lines travel as UTF-8 Base64.
 func TestParseWindowsUnityProcessesPreservesNonASCIIProjectPath(t *testing.T) {
 	projectPath := `C:\Users\<USER_NAME>\test[1] 検証用\proj`
-	commandLine := `C:\Program Files\Unity\Hub\Editor\2022.3.62f3\Editor\Tuanjie.exe -projectPath "` + projectPath + `" -useHub`
+	commandLine := `C:\Program Files\Tuanjie\Hub\Editor\2022.3.62f3\Editor\Tuanjie.exe -projectPath "` + projectPath + `" -useHub`
 	output := "123|" + base64.StdEncoding.EncodeToString([]byte(commandLine)) + "\r\n"
 
 	processes := parseWindowsUnityProcesses(output)
@@ -275,7 +267,6 @@ func TestMatchLinuxUnityProcessRejectsNonEditorProcesses(t *testing.T) {
 		name string
 		args []string
 	}{
-		{"batchmode", []string{"/opt/Tuanjie/Editor/Tuanjie", "-batchmode", "-projectpath", "/work/p"}},
 		{"asset import worker", []string{"/opt/Tuanjie/Editor/Tuanjie", "-projectpath", "/work/p", "-name", "AssetImportWorker0"}},
 		{"executable name is not Unity", []string{"/opt/Unity/Editor/Data/Tools/UnityShaderCompiler", "-projectpath", "/work/p"}},
 		{"asset import worker with relative hub hardlink name", []string{"Tuanjie", "-batchMode", "-name", "AssetImportWorker0", "-projectPath", "/home/user/project"}},
