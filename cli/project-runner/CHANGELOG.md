@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.18.0](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.17.0...tloop-project-runner-v3.18.0) (2026-12-29)
+
+- feat: merge upstream profiling and Editor tooling for Tuanjie (207c172bb)
+
 ## [3.17.0](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.16.0...tloop-project-runner-v3.17.0) (2026-12-28)
 
 - feat: merge upstream capture, pause point and batch diagnostics for Tuanjie (37be2097)

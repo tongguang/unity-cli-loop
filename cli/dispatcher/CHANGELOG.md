@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.20.0](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.19.0...dispatcher-v3.20.0) (2026-12-29)
+
+- feat: merge upstream profiling and Editor tooling for Tuanjie (207c172bb)
+
 ## [3.19.0](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.18.0...dispatcher-v3.19.0) (2026-12-28)
 
 - test: cover launch status probes and Tuanjie log selection (0e5e9120)
