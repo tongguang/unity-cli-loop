@@ -230,6 +230,23 @@ the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
 
+### Direct dependencies resolved without registration
+
+On Windows with Tuanjie 1.9.1 targeting Android, an isolated project using
+`com.qq.weixin.minigame` 0.1.21 (Git revision `3d141a9620`) listed 16 packages
+without errors and registered 15. The SDK was the only difference. Adding a
+blank line to the manifest triggered package resolution in 3.31.0 and blocked
+both compile and the compile before tests. The blank line changed the file
+fingerprint without changing any dependency.
+
+The fix remembers direct dependencies already unregistered when the Editor
+first loads tloop. A matching locked Git revision or registry version and
+source, successful resolution and an existing package manifest now let
+compilation proceed with a warning. This does not assume why the Editor left
+the SDK unregistered. In the Android project a missing local dependency still
+blocked compilation and an intentional C# error still reported its file and
+line. After restoring the script, the Android target assertion passed.
+
 The import through `215c8da0e` adds Play Mode profiling down to a source
 line, incremental Console reads, Prefab asset inspection and test discovery
 by category. Dynamic code supports type declarations, structured results and

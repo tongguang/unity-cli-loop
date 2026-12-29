@@ -135,7 +135,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                     _packageManager.ReadLoadedPackages());
                 _state.LoadedFingerprint = fingerprintBefore;
                 _state.PackagesBeforeLoad = null;
-                return EditedPackagesLoadResult.ReadyToCompile(changes, TakeUnreportedWarning());
+                return EditedPackagesLoadResult.ReadyToCompile(changes, TakeUnreportedWarning(outcome.Warning));
             }
 
             return EditedPackagesLoadResult.Failed(new[] { FilesKeepChangingError }, TakeUnreportedWarning());
@@ -160,11 +160,11 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             return await _packageManager.LoadPackagesAsync(offline: false, ct).ConfigureAwait(false);
         }
 
-        private string TakeUnreportedWarning()
+        private string TakeUnreportedWarning(string packageWarning = null)
         {
             string warning = _state.UnreportedWarning;
             _state.UnreportedWarning = null;
-            return warning;
+            return warning != null && packageWarning != null ? warning + "\n" + packageWarning : warning ?? packageWarning;
         }
     }
 }

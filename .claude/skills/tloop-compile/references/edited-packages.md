@@ -6,9 +6,13 @@
 - When Tuanjie does not start compiling the scripts of the loaded packages for 60 seconds, the answer is `COMPILE_NOT_STARTED`, as for any compile. The next `tloop compile` loads the packages again.
 - Loading packages compiles changed scripts too. When nothing is left to compile afterwards, `WarningCount` is 0 and the warnings of that compile are only in the Console (`tloop get-logs --log-type Warning`).
 
+## Unregistered direct dependencies
+
+When checking packages, `tloop compile` can report a direct Git or registry dependency in `Warning` and continue with script compilation. The dependency must have been declared and locked but unregistered when the Editor session began, and must remain unregistered. Its manifest request and lock entry must be unchanged. Package Manager must resolve the same Git revision or registry and version without errors, and the resolved folder must contain `package.json`. A missing assembly alone does not qualify.
+
 ## COMPILE_PACKAGES_NOT_LOADED
 
-Tuanjie could not load every package: an unknown name or version, a manifest that is not valid JSON, a missing folder, or an unreachable registry. The project was not compiled. `Errors` holds Tuanjie's reason for each package, or `Tuanjie found version <version> but did not load it` when the registry became reachable only during the compile. Correct the files and run `tloop compile` again; it tries again even when no file changed, for example once the network is back.
+Compilation stops if Package Manager reports a resolution error, a new or changed dependency fails to load, or the loaded version or source differs from the resolved one. Check `Errors` for the affected packages and the reason. Fix the manifest, restore missing files or reconnect to the registry as needed. Run `tloop compile` again even if no files changed.
 
 Tuanjie still loads the packages it can, so until the files are corrected the Editor may run with some packages changed and others not.
 

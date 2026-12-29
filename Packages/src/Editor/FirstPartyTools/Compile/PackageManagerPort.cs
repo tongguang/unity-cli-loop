@@ -59,6 +59,11 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             return ToLoadedPackages(PackageInfo.GetAllRegisteredPackages());
         }
 
+        internal void RememberUnregisteredDependencies()
+        {
+            UnregisteredDependencies.Refresh(PackagesDirectory, ReadLoadedPackages().Keys);
+        }
+
         private static Dictionary<string, LoadedPackage> ToLoadedPackages(IEnumerable<PackageInfo> packages)
         {
             return packages.ToDictionary(
@@ -114,7 +119,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                 await MainThreadSwitcher.SwitchToMainThread(ct);
                 return pendingMs > 0
                     ? PackageLoadOutcome.WithoutCompileStart(CompileStartPendingDiagnostics.Capture(pendingMs))
-                    : PackageLoadOutcome.Finished(ReadErrors(wanted));
+                    : ReadOutcome(wanted);
             }
             finally
             {
@@ -142,21 +147,32 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         /// Returns Unity's errors about the listed packages, or when it has none, where the loaded packages
         /// differ from them: Resolve writes its own failure only to the Console.
         /// </summary>
-        private static string[] ReadErrors(ListRequest request)
+        private static PackageLoadOutcome ReadOutcome(ListRequest request)
         {
             if (request.Status == StatusCode.Failure)
             {
-                return new[] { request.Error.message.Trim() };
+                return PackageLoadOutcome.Finished(new[] { request.Error.message.Trim() });
             }
 
             string[] errors = request.Result
                 .SelectMany(package => package.errors.Select(error => $"{package.name}: {error.message.Trim()}"))
                 .ToArray();
-            return errors.Length > 0
-                ? errors
-                : PackagesNotLoadedFinder.Find(
-                    ToLoadedPackages(request.Result),
-                    ToLoadedPackages(PackageInfo.GetAllRegisteredPackages()));
+            if (errors.Length > 0)
+            {
+                return PackageLoadOutcome.Finished(errors);
+            }
+
+            Dictionary<string, LoadedPackage> loaded = ToLoadedPackages(PackageInfo.GetAllRegisteredPackages());
+            var unchanged = UnregisteredDependencies.Refresh(PackagesDirectory, loaded.Keys);
+            HashSet<string> skipped = request.Result
+                .Where(package => package.isDirectDependency &&
+                    UnregisteredDependencies.Matches(unchanged, package.name, package.source, package.packageId,
+                        package.source == PackageSource.Git ? package.git?.hash : package.registry?.url) &&
+                    !string.IsNullOrEmpty(package.resolvedPath) &&
+                    File.Exists(Path.Combine(package.resolvedPath, "package.json")))
+                .Select(package => package.name)
+                .ToHashSet();
+            return PackagesNotLoadedFinder.Find(ToLoadedPackages(request.Result), loaded, skipped);
         }
     }
 }

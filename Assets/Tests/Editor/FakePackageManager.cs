@@ -29,6 +29,8 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
         /// </summary>
         internal bool AllLoaded { get; set; } = true;
 
+        internal string RegistrationWarning { get; set; }
+
         /// <summary>
         /// Set to make a load end because Unity did not start its script compilation.
         /// </summary>
@@ -61,7 +63,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             OfflineLoads.Add(offline);
             string[] errors = OnLoad();
             return Task.FromResult(CompileNotStarted == null
-                ? PackageLoadOutcome.Finished(errors)
+                ? PackageLoadOutcome.Finished(errors, RegistrationWarning)
                 : PackageLoadOutcome.WithoutCompileStart(CompileNotStarted));
         }
 

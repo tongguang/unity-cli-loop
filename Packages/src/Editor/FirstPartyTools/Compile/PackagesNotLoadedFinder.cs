@@ -10,23 +10,38 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
     internal static class PackagesNotLoadedFinder
     {
         /// <summary>
-        /// Returns one error for every package that is missing, loaded from another version or source, or still
-        /// loaded although nothing asks for it. Empty when both sets are the same.
+        /// Unchanged dependencies already absent at startup only warn. A registered package must still match.
         /// </summary>
-        internal static string[] Find(
+        internal static PackageLoadOutcome Find(
             Dictionary<string, LoadedPackage> wanted,
-            Dictionary<string, LoadedPackage> loaded)
+            Dictionary<string, LoadedPackage> loaded,
+            ISet<string> unchanged)
         {
             Debug.Assert(wanted != null, "wanted must not be null");
             Debug.Assert(loaded != null, "loaded must not be null");
 
-            IEnumerable<string> notLoaded = wanted
-                .Where(package => !IsLoaded(package.Key, package.Value, loaded))
-                .Select(package => $"{package.Key}: Unity found version {package.Value.Version} but did not load it");
-            IEnumerable<string> notUnloaded = loaded
-                .Where(package => !wanted.ContainsKey(package.Key))
-                .Select(package => $"{package.Key}: no longer needed, but Unity did not unload it");
-            return notLoaded.Concat(notUnloaded).OrderBy(error => error, System.StringComparer.Ordinal).ToArray();
+            List<string> errors = new();
+            List<string> unregistered = new();
+            foreach (var package in wanted)
+            {
+                if (!loaded.ContainsKey(package.Key) && unchanged.Contains(package.Key))
+                {
+                    unregistered.Add($"{package.Key} {package.Value.Version}");
+                }
+                else if (!IsLoaded(package.Key, package.Value, loaded))
+                {
+                    errors.Add($"{package.Key}: Unity found version {package.Value.Version} but did not load it");
+                }
+            }
+            foreach (string name in loaded.Keys.Except(wanted.Keys))
+            {
+                errors.Add($"{name}: no longer needed, but Unity did not unload it");
+            }
+            errors.Sort(System.StringComparer.Ordinal);
+            unregistered.Sort(System.StringComparer.Ordinal);
+            string warning = unregistered.Count == 0 ? null :
+                $"Tuanjie resolved but did not register these unchanged dependencies at startup: {string.Join(", ", unregistered)}. Compiling without them.";
+            return PackageLoadOutcome.Finished(errors.ToArray(), warning);
         }
 
         private static bool IsLoaded(string name, LoadedPackage wanted, Dictionary<string, LoadedPackage> loaded)

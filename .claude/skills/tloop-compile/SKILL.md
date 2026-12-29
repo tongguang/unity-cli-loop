@@ -50,7 +50,7 @@ Otherwise always run plain `tloop compile`.
 
 ## Edited packages
 
-Compile loads packages edited in `Packages/` first and names them in `Message`; packages Tuanjie cannot load fail it with `COMPILE_PACKAGES_NOT_LOADED`. Play Mode and `--no-wait-for-domain-reload`: [references/edited-packages.md](references/edited-packages.md).
+Compile loads edits in `Packages/` first. Resolution errors and missing new or changed packages stop compilation with `COMPILE_PACKAGES_NOT_LOADED`. An unchanged dependency that Tuanjie resolved but left unregistered at startup can appear in `Warning` while compilation proceeds. See [edited packages](references/edited-packages.md) for the conditions, Play Mode and `--no-wait-for-domain-reload`.
 
 ## Output
 

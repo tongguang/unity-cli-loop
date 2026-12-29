@@ -279,6 +279,21 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
             Assert.That(result.PackagesNote, Does.Contain("added com.example.new 2.0.0"));
         }
 
+        // Verifies a registration warning preserves the Play Mode warning and does not trigger another resolve.
+        [Test]
+        public async Task LoadAsync_UnregisteredDependency_KeepsBothWarningsAndRemembersFiles()
+        {
+            _packageManager.Files = "edited";
+            _packageManager.RegistrationWarning = "The SDK was not registered.";
+            EditedPackagesLoadResult result = await UncanceledAwaits.AwaitValueAsync(
+                _loader.LoadAsync("Play Mode stopped.", CancellationToken.None));
+
+            Assert.That(result.CanCompile, Is.True);
+            Assert.That(result.Warning, Is.EqualTo("Play Mode stopped.\nThe SDK was not registered."));
+            Assert.That(_packageManager.OfflineLoads, Is.EqualTo(new[] { true }));
+            Assert.That(_loader.MustLoad(), Is.False);
+        }
+
         private async Task LoadInterruptedAsync(string warning)
         {
             try
