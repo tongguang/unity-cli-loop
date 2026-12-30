@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.32.0](https://github.com/tongguang/unity-cli-loop/compare/v3.31.1...v3.32.0) (2026-12-30)
+
+- refactor: use upstream object search results and replace IsActive with ActiveSelf (5152fd267)
+- feat: merge upstream affected tests and Editor diagnostics for Tuanjie (724bd86a1)
+
 ## [3.31.1](https://github.com/tongguang/unity-cli-loop/compare/v3.31.0...v3.31.1) (2026-12-29)
 
 - fix: let Tuanjie compile with unchanged dependencies it never registered (c8d1e736e)
