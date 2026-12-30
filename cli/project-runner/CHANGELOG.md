@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.19.0](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.18.0...tloop-project-runner-v3.19.0) (2026-12-30)
+
+- feat: merge upstream affected tests and Editor diagnostics for Tuanjie (724bd86a1)
+
 ## [3.18.0](https://github.com/tongguang/unity-cli-loop/compare/tloop-project-runner-v3.17.0...tloop-project-runner-v3.18.0) (2026-12-29)
 
 - feat: merge upstream profiling and Editor tooling for Tuanjie (207c172bb)

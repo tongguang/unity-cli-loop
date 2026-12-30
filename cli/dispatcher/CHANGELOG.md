@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.21.0](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.20.0...dispatcher-v3.21.0) (2026-12-30)
+
+- feat: merge upstream affected tests and Editor diagnostics for Tuanjie (724bd86a1)
+
 ## [3.20.0](https://github.com/tongguang/unity-cli-loop/compare/dispatcher-v3.19.0...dispatcher-v3.20.0) (2026-12-29)
 
 - feat: merge upstream profiling and Editor tooling for Tuanjie (207c172bb)
