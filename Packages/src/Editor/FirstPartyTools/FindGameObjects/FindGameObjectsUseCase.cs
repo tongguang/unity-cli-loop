@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Threading;
+using UnityEditor;
 using UnityEngine;
 
 using io.github.hatayama.UnityCliLoop.ToolContracts;
@@ -33,40 +33,16 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             FindGameObjectsSchema parameters,
             CancellationToken ct)
         {
-            // Handle Selected mode separately
+            // 1. Option validation
+            string optionError = FindGameObjectsOptionCheck.FindError(parameters);
+            if (optionError != null)
+            {
+                return Task.FromResult(CreateErrorResponse(optionError));
+            }
+
             if (parameters.SearchMode == SearchMode.selected)
             {
-                if (!string.IsNullOrEmpty(parameters.PrefabPath))
-                {
-                    return Task.FromResult(CreateErrorResponse(
-                        "--search-mode selected cannot be combined with --prefab-path: the selection is not part of the prefab asset. "
-                        + "Search the prefab with another --search-mode."));
-                }
-
                 return Task.FromResult(ExecuteSelectedMode(parameters, ct));
-            }
-
-            // 1. Search criteria validation (skip for Selected mode)
-            if (string.IsNullOrEmpty(parameters.NamePattern) &&
-                (parameters.RequiredComponents == null || parameters.RequiredComponents.Length == 0) &&
-                string.IsNullOrEmpty(parameters.Tag) &&
-                !parameters.Layer.HasValue)
-            {
-                return Task.FromResult(CreateErrorResponse(
-                    "At least one search criterion must be provided: --name-pattern, --required-components, --tag, or --layer. "
-                    + "To read the current selection, pass --search-mode selected."));
-            }
-
-            if (parameters.MaxCount < 1)
-            {
-                return Task.FromResult(CreateErrorResponse(
-                    $"--max-count must be at least 1 (got {parameters.MaxCount})."));
-            }
-
-            string patternError = FindRegexPatternError(parameters);
-            if (patternError != null)
-            {
-                return Task.FromResult(CreateErrorResponse(patternError));
             }
 
             // 2. GameObject search execution
@@ -96,7 +72,14 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                     PrefabAssetRoot = prefabAssetRoot
                 };
                 
-                GameObjectSearchResult searchResult = _finderService.SearchWithDiagnostics(options);
+                RequiredComponent[] filters = RequiredComponent.FromNames(options.RequiredComponents);
+                RequiredComponent unknownComponent = _finderService.FindUnknownComponent(options, filters);
+                if (unknownComponent != null)
+                {
+                    return Task.FromResult(CreateErrorResponse(unknownComponent.DescribeAsUnknown()));
+                }
+
+                GameObjectSearchResult searchResult = _finderService.SearchWithDiagnostics(options, filters);
             
                 // 3. Result conversion and formatting
                 ct.ThrowIfCancellationRequested();
@@ -140,13 +123,9 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         // A match inside a nested prefab that could not be loaded would otherwise look like an object that does not exist.
         private static string AddMissingContent(string message, GameObject prefabAssetRoot)
         {
-            string missingContent = prefabAssetRoot == null ? null : PrefabAssetReader.DescribeMissingContent(prefabAssetRoot);
-            if (missingContent == null)
-            {
-                return message;
-            }
-
-            return message == null ? missingContent : $"{message} {missingContent}";
+            return prefabAssetRoot == null
+                ? message
+                : JoinMessages(message, PrefabAssetReader.DescribeMissingContent(prefabAssetRoot));
         }
 
         // The only place that sets ErrorMessage, so a search that did not run can never be answered as a success.
@@ -162,29 +141,6 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         }
 
         /// <summary>
-        /// Returns why the name pattern is not a usable regular expression, or null when there is nothing to report.
-        /// </summary>
-        private static string FindRegexPatternError(FindGameObjectsSchema parameters)
-        {
-            if (parameters.SearchMode != SearchMode.regex || string.IsNullOrEmpty(parameters.NamePattern))
-            {
-                return null;
-            }
-
-            try
-            {
-                _ = new Regex(parameters.NamePattern);
-                return null;
-            }
-            catch (System.ArgumentException ex)
-            {
-                // .NET offers no check that does not throw, and only the exception carries the parser's reason.
-                return $"--name-pattern '{parameters.NamePattern}' is not a valid regular expression: {ex.Message} " +
-                       "Fix the pattern, or pass --search-mode contains to search for it as plain text.";
-            }
-        }
-
-        /// <summary>
         /// Execute Selected mode: get currently selected GameObjects in Unity Editor
         /// Single selection returns JSON directly, multiple selection exports to file
         /// </summary>
@@ -194,22 +150,20 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         {
             ct.ThrowIfCancellationRequested();
 
-            GameObjectDetails[] selectedObjects = _finderService.FindSelectedGameObjects(parameters.IncludeInactive);
+            SelectedGameObjects selected = _finderService.SelectionWithDiagnostics(parameters.IncludeInactive);
+            string leftOut = DescribeLeftOut(selected);
 
-            // No selection
-            if (selectedObjects.Length == 0)
+            if (selected.Found.Length == 0)
             {
                 return new FindGameObjectsResponse
                 {
                     Results = new FindGameObjectResult[0],
                     TotalFound = 0,
-                    Message = _finderService.HasSelectedGameObjects()
-                        ? "Every selected GameObject is inactive in the hierarchy. Pass --include-inactive to read them."
-                        : "No GameObjects are currently selected in Unity Editor."
+                    Message = leftOut ?? "No GameObjects are currently selected in Tuanjie Editor."
                 };
             }
 
-            ConvertedResults converted = ConvertResults(selectedObjects, ct);
+            ConvertedResults converted = ConvertResults(selected.Found, ct);
             FindGameObjectResult[] resultArray = converted.Results;
             ProcessingError[] errorArray = converted.Errors;
 
@@ -220,7 +174,8 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                 {
                     Results = resultArray,
                     TotalFound = 1,
-                    ProcessingErrors = errorArray
+                    ProcessingErrors = errorArray,
+                    Message = leftOut
                 };
             }
 
@@ -232,7 +187,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                     Results = new FindGameObjectResult[0],
                     TotalFound = 0,
                     ProcessingErrors = errorArray,
-                    Message = "All selected GameObjects failed to process."
+                    Message = JoinMessages("No selected GameObject could be read. See ProcessingErrors.", leftOut)
                 };
             }
 
@@ -243,9 +198,28 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             {
                 ResultsFilePath = filePath,
                 TotalFound = resultArray.Length,
-                Message = $"Multiple objects selected ({resultArray.Length}). Results exported to file.",
+                Message = JoinMessages($"{resultArray.Length} selected GameObjects exported to file.", leftOut),
                 ProcessingErrors = errorArray
             };
+        }
+
+        // Without a word about them, the answer would look like the whole selection.
+        private static string DescribeLeftOut(SelectedGameObjects selected)
+        {
+            if (selected.InactiveCount == 0)
+            {
+                return null;
+            }
+
+            int total = selected.Found.Length + selected.InactiveCount;
+            return $"Left out as inactive in the hierarchy: {selected.InactiveCount} of {total} selected GameObjects. "
+                + "Pass --include-inactive to read all of them.";
+        }
+
+        // Null stands for nothing to say, also in the answer.
+        private static string JoinMessages(string first, string second)
+        {
+            return first == null || second == null ? first ?? second : $"{first} {second}";
         }
 
         /// <summary>
@@ -271,7 +245,8 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                         ActiveInHierarchy = details.ActiveInHierarchy,
                         Tag = details.GameObject.tag,
                         Layer = details.GameObject.layer,
-                        Components = _componentSerializer.SerializeComponents(details.GameObject)
+                        Components = _componentSerializer.SerializeComponents(details.GameObject),
+                        MissingScriptCount = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(details.GameObject)
                     });
                 }
                 catch (System.Exception ex)

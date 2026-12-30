@@ -100,6 +100,8 @@ tloop screenshot
 tloop execute-dynamic-code --code 'using UnityEngine; Debug.Log("Hello from tloop!");'
 ```
 
+在 Git 工程中，`tloop run-tests --affected --list-only` 可预览自上次提交以来的改动可能影响哪些测试。去掉 `--list-only` 即可运行。加上 `--since origin/main` 可包含当前分支从共同祖先开始的改动。筛选依据是源码和资源引用，运行时拼接的类型名等动态依赖可能漏选。
+
 | 用途 | 命令 |
 | --- | --- |
 | 查看 Editor 状态、取消正在执行的命令 | `status`、`cancel` |

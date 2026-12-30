@@ -100,6 +100,8 @@ tloop screenshot
 tloop execute-dynamic-code --code 'using UnityEngine; Debug.Log("Hello from tloop!");'
 ```
 
+Git 管理下のプロジェクトでは、`tloop run-tests --affected --list-only` で前回のコミット以降の変更が影響しうるテストを確認できます。`--list-only` を外すと実行します。`--since origin/main` を加えると、共通の祖先からの変更も含みます。ソースとアセットの参照をもとに選ぶため、実行時に組み立てる型名などの動的な依存関係は見落とすことがあります。
+
 | 用途 | コマンド |
 | --- | --- |
 | Editor の状態確認、実行中コマンドの取り消し | `status`、`cancel` |

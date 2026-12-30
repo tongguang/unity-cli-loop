@@ -61,11 +61,11 @@
           },
           "UseRegex": {
             "type": "boolean",
-            "description": "Read --search-text as a .NET regular expression"
+            "description": "Read --search-text, which this requires, as a .NET regular expression"
           },
           "SearchInStackTrace": {
             "type": "boolean",
-            "description": "Search within stack trace"
+            "description": "Look for --search-text, which this requires, in stack traces too"
           },
           "After": {
             "type": "string",
@@ -76,7 +76,7 @@
     },
     {
       "name": "run-tests",
-      "description": "Run Tuanjie Test Runner and report detailed results, or list the tests and categories that exist (--list-only). Use for EditMode/PlayMode tests or failure diagnosis; for runtime behavior the tests do not exercise, use pause-point (trace) or record-video.",
+      "description": "Run Tuanjie tests by filter or by code changes (--affected), or list tests and categories (--list-only). Use for EditMode and PlayMode tests or failure diagnosis.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -236,7 +236,7 @@
           },
           "RequiredComponents": {
             "type": "array",
-            "description": "Required components",
+            "description": "Required component types, each by its short or full name",
             "items": {
               "type": "string"
             }

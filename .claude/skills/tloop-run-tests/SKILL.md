@@ -1,24 +1,26 @@
 ---
 name: tloop-run-tests
 toolName: run-tests
-description: "Run Tuanjie Test Runner and report detailed results, or list the tests and categories that exist (--list-only). Use for EditMode/PlayMode tests or failure diagnosis; for runtime behavior the tests do not exercise, use pause-point (trace) or record-video."
+description: "Run Tuanjie tests by filter or by code changes (--affected), or list tests and categories (--list-only). Use for EditMode and PlayMode tests or failure diagnosis."
 ---
 
 # tloop run-tests
 
-Execute Tuanjie Test Runner. When a test or suite fails or a test ends inconclusive, NUnit XML results with failure messages, stack traces, and inconclusive reasons are automatically saved. Read the XML file at `XmlPath` for detailed diagnosis.
+Execute Tuanjie Test Runner. When a test or suite fails or a test ends inconclusive, NUnit XML results with messages and stack traces are saved; read the file at `XmlPath` for detailed diagnosis.
 
-`tloop run-tests` automatically compiles pending script changes before running tests. Pass `--skip-compile` only while validating active hot-reload patches, because the compile clears those patches; otherwise let the default compile surface errors and run against current scripts. `--skip-compile` skips only the CLI-side compile: script edits saved since the last compile can still be imported during the run; such an import reloads the domain as soon as the run releases its assembly lock, discarding active patches and ending the request. While hot reload holds Auto Refresh (the state an apply leaves), a verified run kept the patches live. Check `tloop hot-reload --status` after the run instead of assuming either outcome.
+After an edit, `tloop run-tests --affected` runs the test classes that the change can reach instead of the whole suite. It compares the files with the last commit, or with where the branch left `--since`, and reads from the code what uses the changed types. `Affected` in the answer counts the selected tests and names changed scripts that no test reaches. What it selects and can miss: `references/affected-tests.md`.
 
-If the implicit compile returns `COMPILE_NOT_STARTED`, no tests ran. Release any held mouse button, click inside the Tuanjie Editor, and rerun `tloop run-tests`.
+`tloop run-tests` compiles pending script changes before running tests. Pass `--skip-compile` only while validating active hot-reload patches, because the compile clears them; otherwise let it surface errors and run against current scripts.
+
+If the compile returns `COMPILE_NOT_STARTED`, no tests ran. Release any held mouse button, click inside the Tuanjie Editor, and rerun the command.
+
+Even with `--skip-compile` a run can discard the patches: script edits imported during it are compiled when the test runner releases its assembly lock, and that domain reload wipes them, although the tests ran patched, and can end the request. The `Warning` in the answer appears whenever patches were live at the start and does not say whether they survived: check `tloop hot-reload --status`, then re-apply `tloop hot-reload` or bake the edits in with `tloop compile`.
 
 Before executing tests, `tloop run-tests` handles unsaved loaded Scene and Prefab Stage changes according to `--unsaved-changes` (default `save`): `save` writes them first, `fail` stops if any remain, and `discard` reloads disk state so tests run against saved files. Untitled scenes cannot be discarded and fail. If the chosen mode cannot proceed, it returns `Success: false`, keeps `TestCount` at `0`, lists the items in `Message`, and does not start the Tuanjie Test Runner.
 
 Stop Play Mode first: tests of either mode are refused in Play Mode, and PlayMode tests also while the Editor is paused outside it. `tloop control-play-mode --action Stop` ends both states. These refusals and filter errors come before the compile.
 
-Active pause points are automatically cleared (the underlying code patches are removed as well) before test execution begins. Cleared IDs are reported in the response's `ClearedPausePointIds` field.
-
-A test run can end by discarding active hot-reload changes: script edits imported during the run are compiled when the test runner releases its assembly-reload lock, and that deferred domain reload wipes the patches even though the tests themselves ran patched. The response's Warning field appears whenever changes were live when the run started and does not say whether they survived; check 'tloop hot-reload --status', then re-apply 'tloop hot-reload' or bake the edits in with 'tloop compile' before the next Play or test run.
+Active pause points and their code patches are removed before the tests run; `ClearedPausePointIds` lists them.
 
 `NoTestsFound` means zero tests matched — not a test failure. Check `NoTestsFoundExplanation` and `Message` for asmdef hints. When an unfiltered run finds no tests and the project has no test assembly for the TestMode, `ProposedTestAsmdef` carries a ready-to-write `.asmdef`: save `Content` at `AssetPath`, move the test scripts under that folder, then compile and rerun.
 
@@ -37,6 +39,8 @@ tloop run-tests [options]
 | `--test-mode` | string | `EditMode` | Test mode: `EditMode`, `PlayMode` |
 | `--filter-type` | string | `all` | Filter type: `all`, `exact`, `regex`, `assembly`, `class`, `category`. Every type except `all` needs `--filter-value` |
 | `--filter-value` | string | - | Filter value (test name, pattern, assembly, class, or category name). An error without `--filter-type`, as is a regex .NET cannot parse |
+| `--affected` | flag | - | Run only the tests that the files changed since the last commit can affect, uncommitted and new files included. Needs git. Cannot be combined with `--filter-type`, `--filter-value`, or `--rerun-failed` |
+| `--since` | string | - | With `--affected`: compare with the commit where the current branch left this branch, tag, or commit, instead of the last commit |
 | `--list-only` | flag | - | List the tests the filter selects, and their categories, without running any. Cannot be combined with options that only affect a run |
 | `--unsaved-changes` | string | `save` | `save` writes unsaved Scene/Prefab Stage changes; `fail` stops if any remain; `discard` reloads disk state (Untitled scenes fail) |
 | `--skip-compile` | flag | - | Skip the CLI-side compile before running tests; use only while validating active hot-reload patches |
@@ -47,13 +51,13 @@ tloop run-tests [options]
 
 By default PlayMode still forces Domain Reload off. With `--respect-enter-play-mode-settings`, a Domain Reload may run and the command takes longer; pause-point and hot-reload notes are omitted from a result recovered after reload. Canceling the CLI (Ctrl-C) does not stop the Tuanjie-side run on this path.
 
-exact matches the full test name (Namespace.Class.Method). class runs every test of one class by bare or namespace-qualified name, e.g. --filter-type class --filter-value PlayerTests; the name is matched literally and whole, so PlayerTests does not run EnemyPlayerTests. regex matches a .NET regex against full test names, e.g. --filter-type regex --filter-value '^MyGame\.Tests\.'. category runs the tests whose own, fixture, or assembly `[Category]` is exactly that name (case-sensitive); `Uncategorized` selects tests without one.
+exact matches the full test name (Namespace.Class.Method). class runs every test of one class by bare or namespace-qualified name; the name is matched literally and whole, so `PlayerTests` does not run `EnemyPlayerTests`. regex matches a .NET regex against full test names, e.g. --filter-type regex --filter-value '^MyGame\.Tests\.'. category runs the tests whose own, fixture, or assembly `[Category]` is exactly that name (case-sensitive); `Uncategorized` selects tests without one.
 
 Use `--list-only` to look up test, assembly, or category names, or to check what a filter selects. It compiles like a run but changes no scene and no `--rerun-failed` record. The answer has `TestCount`, `Categories` with counts, the first 20 `TestNames`, and `ListPath`, a JSON file to search with one test per line: see `references/test-list.md`.
 
 Tuanjie log stack traces are off during a run, so a failure raised only by a logged error or exception has no `File` or `Line`, and a test that reads a log's stack trace fails; pass `--log-stack-traces` then. Details: `references/log-stack-traces.md`.
 
-`--rerun-failed` reads the record that every completed run writes for its test mode, so it reruns the failures of the most recent completed run, filtered or not. A run that timed out or was cancelled leaves no record. With nothing recorded as failed it returns `Status: NothingToRerun` without running; to tell a flaky test from a real failure, run `--rerun-failed` again after a failure.
+`--rerun-failed` reads the record that every completed run writes for its test mode, filtered or not; one that timed out or was cancelled leaves none. With nothing recorded as failed it returns `Status: NothingToRerun` without running; to tell a flaky test from a real failure, run `--rerun-failed` again after a failure.
 
 ## Output
 

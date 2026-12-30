@@ -6,9 +6,7 @@ description: "Find or inspect Tuanjie GameObjects in the scene or inside a prefa
 
 # tloop find-game-objects
 
-Find GameObjects with search criteria or get details for currently selected Hierarchy objects.
-
-Use this before `execute-dynamic-code` when identifying or inspecting selected GameObjects. Use `get-hierarchy` instead when you need the child tree, parent-child structure, or descendants under the selection.
+Use this before `execute-dynamic-code` to inspect selections. Use `get-hierarchy` for the tree under them.
 
 ## Usage
 
@@ -22,7 +20,7 @@ tloop find-game-objects [options]
 |-----------|------|---------|-------------|
 | `--name-pattern` | string | - | Name pattern to search |
 | `--search-mode` | string | `exact` | Search mode: `exact`, `path`, `regex`, `contains`, `selected` |
-| `--required-components` | array | - | Required components |
+| `--required-components` | array | - | Required component types, each by its short or full name |
 | `--tag` | string | - | Tag filter |
 | `--layer` | integer | - | Layer filter (layer number) |
 | `--max-count` | integer | `20` | Maximum number of results; must be at least 1 |
@@ -30,7 +28,7 @@ tloop find-game-objects [options]
 | `--prefab-path` | string | `""` | Prefab or model asset path to search instead of the open scene, in Edit or Play Mode. Open scenes, Prefab Mode, and the asset stay untouched. Cannot be combined with `--search-mode selected` |
 | `--include-inherited-properties` | flag | - | Include inherited properties in results |
 
-Pass at least one of `--name-pattern`, `--required-components`, `--tag`, or `--layer`, unless `--search-mode` is `selected`.
+Pass at least one of `--name-pattern`, `--required-components`, `--tag`, or `--layer`; with `--search-mode selected`, none of them.
 
 In Play Mode every search also covers the objects in the `DontDestroyOnLoad` scene.
 
@@ -38,11 +36,13 @@ In Play Mode every search also covers the objects in the `DontDestroyOnLoad` sce
 
 | Mode | Description |
 |------|-------------|
-| `exact` | Exact name match (default). **Trap**: `--name-pattern "Camera"` will not match a GameObject named `"Main Camera"` — use `contains` or `regex` for partial matching. A zero-hit `exact` search returns a `Message` hint pointing this out. |
+| `exact` | Exact name match (default). **Trap**: `--name-pattern "Camera"` will not match a GameObject named `"Main Camera"` — use `contains` or `regex` for partial matching. When nothing has the name, `Message` says so. |
 | `path` | Hierarchy path search (e.g., `Canvas/Button`; a leading `/` anchors the first name at a scene root). Resolves inactive objects too, then applies `--include-inactive`, `--required-components`, `--tag`, and `--layer`. An empty result always carries a `Message`: nothing exists at the path, every reason the filters held the object back, or that reading it failed (see `ProcessingErrors`), so a missing object and a switched-off one are not confused. |
 | `regex` | Regular expression pattern (.NET syntax). A pattern that cannot be parsed fails with the parser's reason. |
 | `contains` | Partial name match |
-| `selected` | Get currently selected GameObjects in Tuanjie Editor |
+| `selected` | The objects currently selected in the Editor |
+
+When only inactive objects match and `--include-inactive` is not passed, `Message` says how many.
 
 ## Searching a prefab asset
 
@@ -64,14 +64,15 @@ Returns JSON with:
   - `Name` (string): GameObject name
   - `Path` (string): Hierarchy path (e.g., `Canvas/Panel/Button`)
   - `ActiveSelf` (boolean): The object's own active state (`GameObject.activeSelf`)
-  - `IsActive` (boolean) remains an alias for `ActiveSelf` for compatibility with earlier tloop releases.
+  - `IsActive` (boolean) is an alias for `ActiveSelf`.
   - `ActiveInHierarchy` (boolean): Whether it is active in the scene (`GameObject.activeInHierarchy`). `ActiveSelf: true` with `ActiveInHierarchy: false` means an inactive parent hides it
   - `Tag` (string): GameObject tag
   - `Layer` (number): Layer index
   - `Components` (array): Each entry has `Type` (short name, e.g., `Rigidbody`), `FullTypeName` (e.g., `UnityEngine.Rigidbody`), and `Properties` (every field the Inspector shows, as `{Name, Type, Value}`; see [Field values](#field-values))
+  - `MissingScriptCount` (number): Scripts of the object that Tuanjie cannot find, which `Components` cannot list. Only when there are any
 - `TotalFound` (number): Results returned (after `--max-count` clipping). For multi-selection file export, this is the number exported.
 - `HasMore` (boolean): `true` when more GameObjects matched than `--max-count` returned; `Message` then says to raise `--max-count`. `false` only means the limit did not clip the search: objects that could not be read are in `ProcessingErrors`, and a multi-selection export is in `ResultsFilePath`.
-- `ErrorMessage` (string): Why the search did not run, set only with `Success: false`: no search criterion, a `--max-count` below 1, an invalid `regex` pattern, a `--prefab-path` that cannot be read, or a search that broke off. A search that ran and matched nothing is a success
+- `ErrorMessage` (string): Why the search did not run, set only with `Success: false`: no search criterion, a `--max-count` below 1, an invalid `regex` pattern, a component type, tag, or layer the project does not have, a `--prefab-path` that cannot be read, or a search that broke off. A search that ran and matched nothing is a success
 - `ProcessingErrors` (array): GameObjects that matched but whose components could not be read, each `{GameObjectName, GameObjectPath, Error}`; they are left out of `Results`. Omitted/null on clean runs.
 
 ### Field values
@@ -94,6 +95,6 @@ A property with `Omitted` shows only a part of its value: `count` is larger than
 For `selected` mode with **multiple** successfully serialized GameObjects, inline `Results` is not populated and the data is written to a file instead. Two extra fields appear:
 
 - `ResultsFilePath` (string): Relative path under `.tloop/outputs/FindGameObjectsResults/`
-- `Message` (string): Human-readable summary (e.g., "5 GameObjects exported")
+- `Message` (string): e.g., "5 selected GameObjects exported to file."
 
-Single-selection and search-mode calls (`exact`, `path`, `regex`, `contains`) always return inline. `selected` mode returns empty `Results` plus a `Message` when nothing is selected, or when every selected object is inactive and `--include-inactive` was not passed.
+A single selection and all other modes return inline. `selected` mode returns empty `Results` plus a `Message` when nothing is selected. Without `--include-inactive` it leaves inactive objects out, and `Message` says how many.

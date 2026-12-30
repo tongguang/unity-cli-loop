@@ -230,6 +230,26 @@ the publisher's GitHub-hosted Linux verification also succeeded.
 
 ## Local Tuanjie check
 
+### Affected tests and Editor diagnostics
+
+The import through `f2f9119e6` includes upstream #3904 through #3912.
+`tloop run-tests --affected --list-only` previews the test classes reached
+from changed files. Add `--since origin/main` to include branch commits.
+Dynamic dependencies can escape detection. Review the list and use scoped
+filters for the local release check below.
+
+The fork keeps the existing object search signatures, the `IsActive` alias,
+the handling of unregistered dependencies, and protocol version 5. The
+project runner also matches file references that differ in case and use
+Windows separators. Upstream release metadata and the Unity CLI comparison
+are excluded.
+
+On Windows with Tuanjie 1.9.1 in batch mode, compilation reported zero
+errors and warnings. All 539 EditMode tests in 23 scoped classes passed.
+The preview against `e08004556` included all 18 changed test classes.
+Live checks rejected a missing log search text and layer 32, and suggested
+`UnityEngine.Transform` for a misspelled component.
+
 ### Direct dependencies resolved without registration
 
 On Windows with Tuanjie 1.9.1 targeting Android, an isolated project using

@@ -13,8 +13,8 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
     }
 
     /// <summary>
-    /// Matches of an advanced GameObject search, whether MaxCount clipped them, and for a path search the
-    /// object the path resolved to and every reason the filters held it back.
+    /// Matches of an advanced GameObject search, whether MaxCount clipped them, how many inactive objects match when
+    /// nothing else does, and for a path search the object the path resolved to and every reason the filters held it back.
     /// </summary>
     public sealed class GameObjectSearchResult
     {
@@ -25,6 +25,18 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             GameObjectDetails resolvedPathObject,
             bool heldBackAsInactive,
             string[] mismatchedFilters)
+            : this(matches, hasMore, pathOutcome, resolvedPathObject, heldBackAsInactive, mismatchedFilters, 0)
+        {
+        }
+
+        internal GameObjectSearchResult(
+            GameObjectDetails[] matches,
+            bool hasMore,
+            PathLookupOutcome pathOutcome,
+            GameObjectDetails resolvedPathObject,
+            bool heldBackAsInactive,
+            string[] mismatchedFilters,
+            int inactiveMatchCount)
         {
             Matches = matches ?? throw new System.ArgumentNullException(nameof(matches));
             MismatchedFilters = mismatchedFilters ?? throw new System.ArgumentNullException(nameof(mismatchedFilters));
@@ -32,6 +44,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             PathOutcome = pathOutcome;
             ResolvedPathObject = resolvedPathObject;
             HeldBackAsInactive = heldBackAsInactive;
+            InactiveMatchCount = inactiveMatchCount;
         }
 
         public GameObjectDetails[] Matches { get; }
@@ -48,5 +61,9 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
 
         // CLI option names (for example --tag) of the filters the resolved object did not match.
         public string[] MismatchedFilters { get; }
+
+        // Objects that only their inactive state kept out of a search without matches. A path search tells it with
+        // HeldBackAsInactive instead.
+        public int InactiveMatchCount { get; }
     }
 }
