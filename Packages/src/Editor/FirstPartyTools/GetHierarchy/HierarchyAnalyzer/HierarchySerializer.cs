@@ -58,8 +58,6 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                     siblingIndex: flat.siblingIndex,
                     tag: flat.tag,
                     layer: flat.layer,
-                    path: null,
-                    componentsIdx: null,
                     missingScriptCount: flat.missingScriptCount
                 );
                 nodeDict[flat.id] = nested;

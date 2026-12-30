@@ -27,26 +27,21 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             return GetFullPath(gameObject.transform.parent.gameObject) + "/" + gameObject.name;
         }
         
-        public GameObjectDetails[] FindGameObjectsAdvanced(GameObjectSearchOptions options)
-        {
-            return SearchWithDiagnostics(options, RequiredComponent.FromNames(options.RequiredComponents)).Matches;
-        }
-
         /// <summary>
         /// Returns the first required component that is neither a compiled component type nor on any object, inactive ones
         /// included, so that no search can match it. Null when there is none.
         /// </summary>
-        internal RequiredComponent FindUnknownComponent(GameObjectSearchOptions options, RequiredComponent[] filters)
+        public RequiredComponent FindUnknownComponent(GameObjectSearchOptions options)
         {
-            return filters.FirstOrDefault(component =>
+            return options.RequiredComponents.FirstOrDefault(component =>
                 !component.HasCompiledType && !GetAllGameObjects(options.PrefabAssetRoot, true).Any(component.IsOn));
         }
 
-        internal GameObjectSearchResult SearchWithDiagnostics(GameObjectSearchOptions options, RequiredComponent[] filters)
+        public GameObjectSearchResult FindGameObjectsAdvanced(GameObjectSearchOptions options)
         {
             if (options.SearchMode == SearchMode.path && !string.IsNullOrEmpty(options.NamePattern))
             {
-                return FindByPath(options, filters);
+                return FindByPath(options);
             }
 
             List<GameObjectDetails> results = new();
@@ -55,7 +50,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
 
             foreach (GameObject gameObject in allGameObjects)
             {
-                if (!MatchesAllCriteria(gameObject, options, filters))
+                if (!MatchesAllCriteria(gameObject, options))
                 {
                     continue;
                 }
@@ -70,21 +65,21 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                 results.Add(CreateDetails(gameObject, options.PrefabAssetRoot));
             }
 
-            int inactiveMatchCount = results.Count == 0 && !options.IncludeInactive ? CountMatchesWithInactive(options, filters) : 0;
+            int inactiveMatchCount = results.Count == 0 && !options.IncludeInactive ? CountMatchesWithInactive(options) : 0;
             return new GameObjectSearchResult(
                 results.ToArray(), hasMore, PathLookupOutcome.NotPathSearch, null, false, new string[0], inactiveMatchCount);
         }
 
-        private int CountMatchesWithInactive(GameObjectSearchOptions options, RequiredComponent[] filters)
+        private int CountMatchesWithInactive(GameObjectSearchOptions options)
         {
-            return GetAllGameObjects(options.PrefabAssetRoot, true).Count(gameObject => MatchesAllCriteria(gameObject, options, filters));
+            return GetAllGameObjects(options.PrefabAssetRoot, true).Count(gameObject => MatchesAllCriteria(gameObject, options));
         }
 
         /// <summary>
         /// Resolves a hierarchy path, then applies the active-state, component, tag, and layer filters to the
         /// resolved object, keeping it in the result so the caller can explain why it was held back.
         /// </summary>
-        private GameObjectSearchResult FindByPath(GameObjectSearchOptions options, RequiredComponent[] filters)
+        private GameObjectSearchResult FindByPath(GameObjectSearchOptions options)
         {
             GameObject found = FindGameObjectByPath(options.PrefabAssetRoot, options.NamePattern);
             if (found == null)
@@ -95,7 +90,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
 
             GameObjectDetails details = CreateDetails(found, options.PrefabAssetRoot);
             bool heldBackAsInactive = !options.IncludeInactive && !details.ActiveInHierarchy;
-            string[] mismatchedFilters = GetMismatchedFilters(found, options, filters);
+            string[] mismatchedFilters = GetMismatchedFilters(found, options);
             if (heldBackAsInactive || mismatchedFilters.Length > 0)
             {
                 return new GameObjectSearchResult(
@@ -110,10 +105,10 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         /// Names every component, tag, or layer filter the object fails, so a held-back path result can list
         /// all of them instead of suggesting a retry that would still exclude it.
         /// </summary>
-        private static string[] GetMismatchedFilters(GameObject gameObject, GameObjectSearchOptions options, RequiredComponent[] filters)
+        private static string[] GetMismatchedFilters(GameObject gameObject, GameObjectSearchOptions options)
         {
             List<string> mismatched = new();
-            if (!GameObjectSearchFilters.MatchesComponents(gameObject, filters))
+            if (!GameObjectSearchFilters.HasRequiredComponents(gameObject, options.RequiredComponents))
             {
                 mismatched.Add("--required-components");
             }
@@ -272,37 +267,27 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             }
         }
         
-        private bool MatchesAllCriteria(GameObject gameObject, GameObjectSearchOptions options, RequiredComponent[] filters)
+        private bool MatchesAllCriteria(GameObject gameObject, GameObjectSearchOptions options)
         {
             // Check name pattern
             if (!GameObjectSearchFilters.MatchesNamePattern(gameObject, options.NamePattern, options.SearchMode))
                 return false;
 
             // Inactive objects are already left out while the objects are collected.
-            return MatchesNonNameCriteria(gameObject, options, filters);
+            return MatchesNonNameCriteria(gameObject, options);
         }
 
-        private static bool MatchesNonNameCriteria(GameObject gameObject, GameObjectSearchOptions options, RequiredComponent[] filters)
+        private static bool MatchesNonNameCriteria(GameObject gameObject, GameObjectSearchOptions options)
         {
-            return GameObjectSearchFilters.MatchesComponents(gameObject, filters) &&
+            return GameObjectSearchFilters.HasRequiredComponents(gameObject, options.RequiredComponents) &&
                    GameObjectSearchFilters.MatchesTag(gameObject, options.Tag) &&
                    GameObjectSearchFilters.MatchesLayer(gameObject, options.Layer);
-        }
-
-        public bool HasSelectedGameObjects()
-        {
-            return Selection.gameObjects.Length > 0;
-        }
-
-        public GameObjectDetails[] FindSelectedGameObjects(bool includeInactive)
-        {
-            return SelectionWithDiagnostics(includeInactive).Found;
         }
 
         /// <summary>
         /// Reads the GameObjects selected in the Editor, and counts the ones it leaves out because they are inactive.
         /// </summary>
-        internal SelectedGameObjects SelectionWithDiagnostics(bool includeInactive)
+        public SelectedGameObjects FindSelectedGameObjects(bool includeInactive)
         {
             GameObject[] selected = Selection.gameObjects;
             GameObjectDetails[] found = selected

@@ -64,7 +64,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                 GameObjectSearchOptions options = new()                {
                     NamePattern = parameters.NamePattern,
                     SearchMode = parameters.SearchMode,
-                    RequiredComponents = parameters.RequiredComponents,
+                    RequiredComponents = RequiredComponent.FromNames(parameters.RequiredComponents),
                     Tag = parameters.Tag,
                     Layer = parameters.Layer,
                     IncludeInactive = parameters.IncludeInactive,
@@ -72,14 +72,13 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
                     PrefabAssetRoot = prefabAssetRoot
                 };
                 
-                RequiredComponent[] filters = RequiredComponent.FromNames(options.RequiredComponents);
-                RequiredComponent unknownComponent = _finderService.FindUnknownComponent(options, filters);
+                RequiredComponent unknownComponent = _finderService.FindUnknownComponent(options);
                 if (unknownComponent != null)
                 {
                     return Task.FromResult(CreateErrorResponse(unknownComponent.DescribeAsUnknown()));
                 }
 
-                GameObjectSearchResult searchResult = _finderService.SearchWithDiagnostics(options, filters);
+                GameObjectSearchResult searchResult = _finderService.FindGameObjectsAdvanced(options);
             
                 // 3. Result conversion and formatting
                 ct.ThrowIfCancellationRequested();
@@ -150,7 +149,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         {
             ct.ThrowIfCancellationRequested();
 
-            SelectedGameObjects selected = _finderService.SelectionWithDiagnostics(parameters.IncludeInactive);
+            SelectedGameObjects selected = _finderService.FindSelectedGameObjects(parameters.IncludeInactive);
             string leftOut = DescribeLeftOut(selected);
 
             if (selected.Found.Length == 0)

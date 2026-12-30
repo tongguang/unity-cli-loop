@@ -57,12 +57,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         /// <summary>
         /// Constructor for HierarchyNode
         /// </summary>
-        public HierarchyNode(string id, string name, string parent, int depth, bool isActive, string[] components, string sceneName = "", int? siblingIndex = null, string tag = null, int? layer = null)
-            : this(id, name, parent, depth, isActive, components, sceneName, siblingIndex, tag, layer, null)
-        {
-        }
-
-        internal HierarchyNode(string id, string name, string parent, int depth, bool isActive, string[] components, string sceneName, int? siblingIndex, string tag, int? layer, int? missingScriptCount)
+        public HierarchyNode(string id, string name, string parent, int depth, bool isActive, string[] components, string sceneName = "", int? siblingIndex = null, string tag = null, int? layer = null, int? missingScriptCount = null)
         {
             this.id = id ?? string.Empty;
             this.name = name ?? string.Empty;

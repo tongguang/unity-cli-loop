@@ -34,12 +34,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             }
         }
         
-        public static bool HasRequiredComponents(GameObject gameObject, string[] componentTypes)
-        {
-            return MatchesComponents(gameObject, RequiredComponent.FromNames(componentTypes));
-        }
-
-        internal static bool MatchesComponents(GameObject gameObject, RequiredComponent[] requiredComponents)
+        public static bool HasRequiredComponents(GameObject gameObject, RequiredComponent[] requiredComponents)
         {
             return requiredComponents.All(component => component.IsOn(gameObject));
         }

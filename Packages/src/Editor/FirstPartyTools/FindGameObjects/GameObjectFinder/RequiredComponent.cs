@@ -10,7 +10,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
     /// <summary>
     /// One name given to --required-components, and the component types it stands for.
     /// </summary>
-    internal sealed class RequiredComponent
+    public sealed class RequiredComponent
     {
         private static readonly char[] NameSeparators = { '.', '+', '/' };
 

@@ -24,17 +24,6 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
             PathLookupOutcome pathOutcome,
             GameObjectDetails resolvedPathObject,
             bool heldBackAsInactive,
-            string[] mismatchedFilters)
-            : this(matches, hasMore, pathOutcome, resolvedPathObject, heldBackAsInactive, mismatchedFilters, 0)
-        {
-        }
-
-        internal GameObjectSearchResult(
-            GameObjectDetails[] matches,
-            bool hasMore,
-            PathLookupOutcome pathOutcome,
-            GameObjectDetails resolvedPathObject,
-            bool heldBackAsInactive,
             string[] mismatchedFilters,
             int inactiveMatchCount)
         {

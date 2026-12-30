@@ -64,7 +64,6 @@ Returns JSON with:
   - `Name` (string): GameObject name
   - `Path` (string): Hierarchy path (e.g., `Canvas/Panel/Button`)
   - `ActiveSelf` (boolean): The object's own active state (`GameObject.activeSelf`)
-  - `IsActive` (boolean) is an alias for `ActiveSelf`.
   - `ActiveInHierarchy` (boolean): Whether it is active in the scene (`GameObject.activeInHierarchy`). `ActiveSelf: true` with `ActiveInHierarchy: false` means an inactive parent hides it
   - `Tag` (string): GameObject tag
   - `Layer` (number): Layer index

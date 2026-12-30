@@ -44,9 +44,6 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
 
         public bool ActiveInHierarchy { get; set; }
 
-        // Earlier tloop releases returned activeSelf under this name.
-        public bool IsActive { get => ActiveSelf; set => ActiveSelf = value; }
-
         public string Tag { get; set; }
 
         public int Layer { get; set; }

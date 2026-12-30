@@ -54,12 +54,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         /// <summary>
         /// Constructor for HierarchyNodeNested
         /// </summary>
-        public HierarchyNodeNested(string name, bool isActive, string[] components, List<HierarchyNodeNested> children = null, int? siblingIndex = null, string tag = null, int? layer = null, string path = null, int[] componentsIdx = null)
-            : this(name, isActive, components, children, siblingIndex, tag, layer, path, componentsIdx, null)
-        {
-        }
-
-        internal HierarchyNodeNested(string name, bool isActive, string[] components, List<HierarchyNodeNested> children, int? siblingIndex, string tag, int? layer, string path, int[] componentsIdx, int? missingScriptCount)
+        public HierarchyNodeNested(string name, bool isActive, string[] components, List<HierarchyNodeNested> children = null, int? siblingIndex = null, string tag = null, int? layer = null, string path = null, int[] componentsIdx = null, int? missingScriptCount = null)
         {
             this.name = name ?? string.Empty;
             this.isActive = isActive;

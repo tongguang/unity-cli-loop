@@ -13,6 +13,5 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
         public string Path { get; set; }
         public bool ActiveSelf { get; set; }
         public bool ActiveInHierarchy { get; set; }
-        public bool IsActive { get => ActiveSelf; set => ActiveSelf = value; }
     }
 }

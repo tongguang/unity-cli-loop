@@ -3,7 +3,7 @@ namespace io.github.hatayama.UnityCliLoop.FirstPartyTools
     /// <summary>
     /// The selected GameObjects an answer can hold, and how many selected ones it leaves out because they are inactive.
     /// </summary>
-    internal sealed class SelectedGameObjects
+    public sealed class SelectedGameObjects
     {
         public SelectedGameObjects(GameObjectDetails[] found, int inactiveCount)
         {

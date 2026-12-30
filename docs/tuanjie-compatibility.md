@@ -238,14 +238,17 @@ from changed files. Add `--since origin/main` to include branch commits.
 Dynamic dependencies can escape detection. Review the list and use scoped
 filters for the local release check below.
 
-The fork keeps the existing object search signatures, the `IsActive` alias,
-the handling of unregistered dependencies, and protocol version 5. The
+Object searches and hierarchy nodes follow the upstream C# signatures.
+`FindGameObjectsAdvanced` returns a result with `Matches`, and
+`FindSelectedGameObjects` returns a selection with `Found`. Read `ActiveSelf`
+for the object's switch and `ActiveInHierarchy` for its effective state.
+The fork keeps the handling of unregistered dependencies and protocol 5. The
 project runner also matches file references that differ in case and use
 Windows separators. Upstream release metadata and the Unity CLI comparison
 are excluded.
 
 On Windows with Tuanjie 1.9.1 in batch mode, compilation reported zero
-errors and warnings. All 539 EditMode tests in 23 scoped classes passed.
+errors and warnings. All 538 EditMode tests in 23 scoped classes passed.
 The preview against `e08004556` included all 18 changed test classes.
 Live checks rejected a missing log search text and layer 32, and suggested
 `UnityEngine.Transform` for a misspelled component.
@@ -319,11 +322,11 @@ values (#3838) to `record-video`. It fixes canceled key releases (#3825),
 drag-only click feedback and offscreen annotations (#3826), and a batch
 Game view opening when a script clears an absent pause (#3833). uGUI
 clicks report disabled or covered controls (#3832). Path searches explain
-inactive objects and filtering (#3835). The fork keeps the original
-`FindGameObjectsAdvanced` array return type and the `IsActive` field, which
-has always reported `activeSelf`. Use `ActiveInHierarchy` for the effective
-state. The audio module is enabled in the development project and remains
-optional for package users.
+inactive objects and filtering (#3835). That version kept the original
+`FindGameObjectsAdvanced` array return type and the `IsActive` field.
+The import through `f2f9119e6` removes both in favor of the upstream API.
+The audio module is enabled in the development project and remains optional
+for package users.
 
 On Windows with Tuanjie 1.9.1 in batch mode, compilation had zero errors
 and warnings. All 495 scoped EditMode and 154 PlayMode cases passed.

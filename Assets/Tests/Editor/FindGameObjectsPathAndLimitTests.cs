@@ -70,7 +70,6 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             Assert.That(response.Results.Single().Name, Is.EqualTo(LeafName));
             Assert.That(response.Results.Single().ActiveSelf, Is.False);
-            Assert.That(response.Results.Single().IsActive, Is.False);
             Assert.That(response.Results.Single().ActiveInHierarchy, Is.False);
         }
 
@@ -104,26 +103,7 @@ namespace io.github.hatayama.UnityCliLoop.Tests.Editor
 
             Assert.That(response.Results.Single().Name, Is.EqualTo(LeafName));
             Assert.That(response.Results.Single().ActiveSelf, Is.True);
-            Assert.That(response.Results.Single().IsActive, Is.True);
             Assert.That(response.Results.Single().ActiveInHierarchy, Is.False);
-        }
-
-        // Existing callers receive an array and the child's own active state even under an inactive parent.
-        [Test]
-        public void FindGameObjectsAdvanced_InactiveParent_PreservesLegacyResult()
-        {
-            _middle.SetActive(false);
-            GameObjectDetails[] matches = new GameObjectFinderService().FindGameObjectsAdvanced(
-                new GameObjectSearchOptions
-                {
-                    SearchMode = SearchMode.path,
-                    NamePattern = FullPath,
-                    IncludeInactive = true,
-                    RequiredComponents = new[] { "UnityEngine.Transform" }
-                });
-
-            Assert.That(matches.Single().IsActive, Is.True);
-            Assert.That(matches.Single().ActiveInHierarchy, Is.False);
         }
 
         /// <summary>
